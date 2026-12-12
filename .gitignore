@@ -1,0 +1,9 @@
+node_modules/
+.next/
+engine/target/
+*.tsbuildinfo
+next-env.d.ts
+.runtime/
+.env*
+test-results/
+playwright-report/

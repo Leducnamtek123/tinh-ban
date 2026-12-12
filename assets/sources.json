@@ -1,0 +1,18 @@
+{
+  "public/models/rong.glb": {
+    "author": "Mint",
+    "title": "Chinese Dragon",
+    "source": "https://mint.gg/free-3d-models/chinese-dragon",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "public/images/van-son.webp": { "generator": "ImageGen" },
+  "components/ui": { "source": "shadcn/ui", "license": "components/ui/LICENSE.md" },
+  "assets/blender/trien": { "notice": "assets/blender/trien/NOTICE.md", "license": "assets/blender/trien/OFL.txt" },
+  "engine/src/calendar.rs": { "reference": "Jean Meeus" },
+  "engine/src/chart.rs": { "references": ["https://tuvivietnam.com.vn/lap-la-so-tu-vi/", "https://www.tuvi-pkb.com/"] },
+  ".runtime/assistant/bin/llama-server.exe": { "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13171", "platform": "windows-x64-vulkan" },
+  ".runtime/assistant/qwen3-4b.gguf": {
+    "source": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/blob/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+    "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597"
+  }
+}

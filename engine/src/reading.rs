@@ -1,0 +1,47 @@
+pub const PALACES: [&str; 12] = [
+    "Mệnh",
+    "Phụ Mẫu",
+    "Phúc Đức",
+    "Điền Trạch",
+    "Quan Lộc",
+    "Nô Bộc",
+    "Thiên Di",
+    "Tật Ách",
+    "Tài Bạch",
+    "Tử Tức",
+    "Phu Thê",
+    "Huynh Đệ",
+];
+pub const TOPICS: [&str; 12] = [
+    "Khí chất và cách ứng xử",
+    "Quan hệ với cha mẹ",
+    "Gia phong và đời sống tinh thần",
+    "Nhà cửa và môi trường sống",
+    "Công việc và vai trò xã hội",
+    "Bạn bè và người cộng tác",
+    "Ra ngoài và thích nghi",
+    "Thói quen chăm sóc bản thân",
+    "Cách nhìn về tiền bạc",
+    "Quan hệ với thế hệ sau",
+    "Gắn bó và đồng hành",
+    "Quan hệ anh chị em",
+];
+pub fn symbol(star: &str) -> &'static str {
+    match star {
+        "Tử Vi" => "khả năng tổ chức và ý thức trách nhiệm",
+        "Thiên Cơ" => "sự linh hoạt và tư duy hoạch định",
+        "Thái Dương" => "sự cởi mở và tinh thần dẫn dắt",
+        "Vũ Khúc" => "tính kỷ luật và khả năng quản lý nguồn lực",
+        "Thiên Đồng" => "khả năng thích nghi và tìm điểm hòa hợp",
+        "Liêm Trinh" => "nguyên tắc và ranh giới cá nhân",
+        "Thiên Phủ" => "sự gìn giữ và quản lý",
+        "Thái Âm" => "chiều sâu nội tâm và sự quan sát",
+        "Tham Lang" => "tính khám phá và nhu cầu trải nghiệm",
+        "Cự Môn" => "ngôn ngữ và khả năng phản biện",
+        "Thiên Tướng" => "tinh thần hỗ trợ và công bằng",
+        "Thiên Lương" => "sự nâng đỡ và cách gìn giữ nguyên tắc",
+        "Thất Sát" => "tính quyết đoán và khả năng tự chủ",
+        "Phá Quân" => "xu hướng đổi mới và tái tổ chức",
+        _ => "nét biểu trưng của chính tinh",
+    }
+}

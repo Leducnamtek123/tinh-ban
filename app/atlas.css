@@ -1,0 +1,254 @@
+.reader.shell {
+  width: min(1490px, 96%);
+  max-width: 1490px;
+}
+.chart-pane,
+.read-layout > * {
+  min-width: 0;
+}
+.board-scroll {
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-color: #99855f #f2e6c9;
+}
+.board-scroll:focus-visible {
+  outline: 2px solid #446e54;
+  outline-offset: 3px;
+}
+.board-pan-note {
+  display: none;
+}
+.board-scroll .board {
+  min-width: 646px;
+  grid-template-rows: repeat(4, minmax(156px, auto));
+  gap: 1px;
+  background: #aa9369;
+  border: 1px solid #87714b;
+}
+.board-scroll .cell {
+  padding: 9px 10px 7px;
+  line-height: 1.35;
+  gap: 4px;
+  background-color: #fcf4df;
+  background-size: 160px;
+  text-align: left;
+}
+.inscription-meta,
+.inscription-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px;
+  width: 100%;
+  font-size: 10px;
+  color: #61563e;
+  font-variant-numeric: tabular-nums;
+}
+.board-scroll .cell .inscription-title {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 clamp(15px, 1.2vw, 20px)/1.3 var(--serif);
+  color: #243c30;
+  border-bottom: 1px solid #a489523e;
+  padding-bottom: 4px;
+}
+.inscription-title i {
+  font:
+    600 10px/1.45 var(--sans),
+    sans-serif;
+  font-style: normal;
+  background: #8d3f30;
+  color: #fff5df;
+  padding: 0 3px;
+}
+.inscription-major,
+.inscription-hoa {
+  display: grid;
+  gap: 1px;
+}
+.inscription-major {
+  color: #85391f;
+  font-size: 13px;
+  font-weight: 650;
+}
+.inscription-major em {
+  font-size: 12px;
+  font-weight: 500;
+}
+.inscription-minor {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 6px;
+  font-size: 11px;
+  color: #244d53;
+  width: 100%;
+  overflow-wrap: normal;
+}
+.inscription-hoa {
+  font-size: 11px;
+  color: #70406b;
+  border-left: 2px solid #997598;
+  padding-left: 4px;
+}
+.inscription-foot {
+  margin-top: auto;
+  border-top: 1px dotted #baa987;
+  padding-top: 4px;
+}
+.board-scroll .board .board-core {
+  padding: 10px 10%;
+  gap: 5px;
+}
+.board-facts {
+  background: #faf1dccf;
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  font-size: clamp(11px, 0.91vw, 14px);
+  margin: 7px 0;
+  width: min(215px, 100%);
+  line-height: 1.45;
+}
+.board-facts div,
+.palace-facts div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+}
+.board-facts dt,
+.palace-facts dt {
+  color: #685f4b;
+}
+.board-facts dd,
+.palace-facts dd {
+  text-align: right;
+  margin: 0;
+  color: #253b2e;
+}
+.ink-key,
+.board-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  font-size: 12px;
+}
+.ink-key {
+  margin-top: 12px;
+  color: #493f32;
+}
+.ink-key span:before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: #85391f;
+  margin-right: 5px;
+}
+.ink-key span:nth-child(2):before {
+  background: #244d53;
+}
+.ink-key span:nth-child(3):before {
+  background: #70406b;
+}
+.palace-facts {
+  display: grid;
+  gap: 5px;
+  border-block: 1px solid #e0d7c2;
+  padding: 10px 0;
+  margin: 12px 0;
+  font-size: 13px;
+}
+@media (max-width: 1050px) {
+  .reader .read-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .reader .chart-pane {
+    padding: 12px;
+  }
+  .board-pan-note {
+    display: block;
+    color: #665b43;
+    font-size: 12px;
+    margin: 0 0 8px;
+  }
+  .board-scroll .board {
+    min-width: 650px;
+  }
+  .board-scroll .board-core small {
+    display: block;
+  }
+}
+@media print {
+  .reader.shell {
+    width: 100%;
+  }
+  .board-scroll {
+    overflow: visible;
+  }
+  .board-scroll .board {
+    min-width: 0;
+    grid-template-rows: repeat(4, minmax(0, auto));
+  }
+  .board-pan-note {
+    display: none;
+  }
+  .board-scroll .cell {
+    padding: 4px;
+  }
+  .inscription-major {
+    font-size: 10px;
+  }
+  .inscription-minor,
+  .inscription-hoa,
+  .inscription-meta,
+  .inscription-foot {
+    font-size: 8px;
+  }
+  .ink-key,
+  .board-key {
+    display: flex;
+  }
+}
+
+.atlas-guide {
+  font-size: 12px;
+  margin: 8px 0;
+  color: #354b3b;
+}
+.atlas-guide summary {
+  cursor: pointer;
+  padding: 6px 0;
+  font-weight: 600;
+}
+.atlas-guide dl {
+  display: grid;
+  gap: 7px;
+  margin: 6px 0 14px;
+}
+.atlas-guide dt {
+  font-weight: 650;
+}
+.atlas-guide dd {
+  margin: 2px 0 0;
+}
+
+.board-facts {
+  background: transparent;
+}
+.board-facts dt,
+.board-facts dd {
+  background: #faf2dfd6;
+}
+.board-scroll .trine-line {
+  stroke: #3d7664;
+  stroke-opacity: 0.85;
+  stroke-width: 1.45;
+}
+.board-scroll .opposite-line {
+  stroke: #9d4933;
+  stroke-opacity: 0.9;
+}
