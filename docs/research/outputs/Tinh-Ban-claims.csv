@@ -1,0 +1,65 @@
+﻿Tệp,Byte gốc,Dòng,Loại,Nội dung,Xử lý hoặc bằng chứng
+AGENTS.md,1028,3–5,Trùng mã hoặc kiểu,"Phiên bản Next có thể đổi API, cách đặt tệp và quy ước","package-lock.json, tsc, next build"
+AGENTS.md,1028,5,Phán đoán,Chọn và đọc hướng dẫn Next cài tại máy trước khi viết,Bỏ theo ngưỡng. Không lượt nào chọn mở hướng dẫn Next.
+AGENTS.md,1028,5,Phán đoán,Cân nhắc cảnh báo API cũ,"Bỏ chỉ thị. Compiler bắt lỗi kiểu, chưa bao phủ mọi cảnh báo."
+AGENTS.md,1028,7,Trùng mã hoặc kiểu,Trình dev sinh lại khối hướng dẫn,next.config.ts agentRules=false
+AGENTS.md,1028,7,Kiểm tra tự động,Giữ cây sạch khi dev tái sinh AGENTS,Tắt agentRules và agentUpgrade tại nguồn
+AGENTS.md,1028,13–15,Trùng mã hoặc kiểu,Nhắc nâng cấp thuộc quy trình Next,next.config.ts experimental.agentUpgrade=false
+AGENTS.md,1028,15,Phán đoán,Làm theo nhắc nâng cấp trừ khi người dùng từ chối,Bỏ khỏi chỉ thị chung
+README.md,6438,3,Trùng mã hoặc kiểu,"Web tiếng Việt Next App Router, React, shadcn và API Rust","package.json, app, components/ui, engine"
+README.md,6438,7,Kiểm tra tự động,"Node tương thích, npm, Cargo, Rust stable","package.json engines, check.yml, cargo --locked"
+README.md,6438,7–12,Kiểm tra tự động,"Chạy từ thư mục gốc, cài và build, khởi động theo cổng","npm ci, npm test, playwright.config.ts webServer"
+README.md,6438,15,Trùng mã hoặc kiểu,"Địa chỉ loopback, dev, mở cổng động cho Rust, khởi chạy Next","engine/src/server.rs, package.json"
+README.md,6438,15,Kiểm tra tự động,Lá số mẫu và cá nhân dùng chung bộ tính,"lib/sample.ts, lib/chart.ts, tests/contracts.spec.ts"
+README.md,6438,15,Kiểm tra tự động,Chạy kiểm thử Rust,"npm test, .github/workflows/check.yml"
+README.md,6438,19,Kiểm tra tự động,"Mở hành trình trước, xem nhanh tới form cùng trang",tests/flows.spec.ts
+README.md,6438,19,Trùng mã hoặc kiểu,"Cuộn mở giấy, viết và hạ ấn","components/journey/scroll-paper.ts, seal-press.ts"
+README.md,6438,19,Trùng mã hoặc kiểu,Vị trí tệp triện Blender,assets/blender/thanh-ngoc-an.blend
+README.md,6438,19,Kiểm tra tự động,"Nhạc cục bộ, lặp, tệp âm thanh khả dụng","tests/flows.spec.ts, tests/contracts.spec.ts, .gitattributes"
+README.md,6438,19,Trùng mã hoặc kiểu,"Chọn ngẫu nhiên, thử phát khi vào, mở khóa bằng click, touchend, keydown",components/music/player.tsx
+README.md,6438,21,Kiểm tra tự động,"Tài khoản cục bộ đăng ký, đăng nhập và lưu được","engine/src/accounts.rs, tests/contracts.spec.ts"
+README.md,6438,21,Trùng mã hoặc kiểu,"Argon2id, SQLite và nơi lưu mặc định","engine/src/accounts.rs, engine/src/auth.rs"
+README.md,6438,21,Trùng mã hoặc kiểu,"Hai loại định danh, ID tách biệt",engine/src/accounts.rs và auth.rs
+README.md,6438,21,Trùng mã hoặc kiểu,Hai phim cũ được đồng bộ theo cuộn,"Mô tả cũ. Hiện dùng OpeningFilm, preview, WebGL. Không tính helper cũ là đường chạy."
+README.md,6438,21,Kiểm tra tự động,Thuyền theo đường cong mặt nước,tests/journey.spec.ts đo 101 vị trí hai chiều và hướng mũi
+README.md,6438,23,Phán đoán,"Thiết lập OAuth Web, origin trên Google, biến môi trường, khởi động lại",Ghi thông tin khôi phục ngoài repo. Chưa thử Google thật.
+README.md,6438,23,Kiểm tra tự động,"Chữ ký, issuer, audience, hạn dùng và nonce",engine/src/auth.rs signed_login_sessions_nonce_and_claims
+README.md,6438,23,Kiểm tra tự động,"Cookie HttpOnly, 7 ngày, đăng xuất",tests/contracts.spec.ts
+README.md,6438,23,Trùng mã hoặc kiểu,Phiên hết khi khởi động lại backend,engine/src/auth.rs State trong bộ nhớ
+README.md,6438,23,Kiểm tra tự động,Lập và đọc khi chưa đăng nhập,tests/flows.spec.ts
+README.md,6438,27,Kiểm tra tự động,"Lịch dương, âm, tháng nhuận, giờ, giới tính, năm xem, tên trống và đối chiếu trước khi đọc","lib/birth-guard.ts, tests/contracts.spec.ts, tests/flows.spec.ts"
+README.md,6438,28,Kiểm tra tự động,"Giới hạn 1900–2099, ngày thực và UTC+7","engine/src/calendar.rs known_dates, all_winter_cycles_have_contiguous_months và 2400 tháng tests/contracts.spec.ts"
+README.md,6438,28,Kiểm tra tự động,"Giờ Tý giữ ngày, tháng nhuận giữ số tháng",engine/src/chart.rs midnight_and_intercalary_month_keep_the_entered_day_and_month
+README.md,6438,29,Kiểm tra tự động,"Mệnh, Thân, cục, 14 chính tinh, Tứ Hóa, Thái Tuế, Tràng Sinh, đại vận, tiểu hạn",engine/src/chart.rs reference_1990 và kiểm thử tháng nhuận
+README.md,6438,29,Trùng mã hoặc kiểu,"Phụ tinh, lời luận theo cung","engine/src/reading.rs, cycles.rs và chart.rs"
+README.md,6438,29,Phán đoán,Khác biệt giữa trường phái và cách diễn giải biểu tượng,Gỡ chỉ thị. Giao diện có chú thích cho người đọc.
+README.md,6438,30,Kiểm tra tự động,Bộ nhớ và sessionStorage của tab,"lib/session.ts, tests/flows.spec.ts"
+README.md,6438,30,Trùng mã hoặc kiểu,In và lưu PDF qua hộp thoại trình duyệt,components/chart-reader.tsx window.print
+README.md,6438,31,Kiểm tra tự động,"Ba chủ đề, bằng chứng cung, chi, vai trò, sao và mượn từ đối cung","lib/chart.ts, engine/src/themes.rs, tests/contracts.spec.ts"
+README.md,6438,31,Kiểm tra tự động,Phiên cũ tự nâng cấp từ thông tin sinh,tests/flows.spec.ts gồm lỗi mạng và thử lại
+README.md,6438,32,Trùng mã hoặc kiểu,Ba vật phẩm có tệp Blender,"assets/blender, components/folios/catalog.ts"
+README.md,6438,32,Kiểm tra tự động,"WebP trước, người xem và GLB theo yêu cầu",tests/contracts.spec.ts và tests/flows.spec.ts
+README.md,6438,32,Trùng mã hoặc kiểu,Hiệu ứng GSAP tôn trọng thiết lập chuyển động,components/folios/readings.tsx
+README.md,6438,33,Trùng mã hoặc kiểu,Tranh nền và nguồn ImageGen,assets/sources.json và kiểm tra tệp
+README.md,6438,33,Trùng mã hoặc kiểu,Sương và sao WebGL,components/sky
+README.md,6438,33,Kiểm tra tự động,Chế độ giảm chuyển động,tests/flows.spec.ts và tests/journey.spec.ts
+README.md,6438,34,Trùng mã hoặc kiểu,"Trang tuổi Thìn dùng Three, GLTFLoader và điều khiển",components/dragon
+README.md,6438,34,Trùng mã hoặc kiểu,Rồng chỉ xuất hiện ở bài viết,Cũ. components/studies/catalog.ts cũng tham chiếu rồng.
+README.md,6438,38,Phán đoán,Nguồn đối chiếu nghiệp vụ,Lưu hai URL gốc ở assets/sources.json
+README.md,6438,39,Trùng mã hoặc kiểu,Thuật toán Meeus,engine/src/calendar.rs và assets/sources.json
+README.md,6438,39,Kiểm tra tự động,"Tết 2024–2026, tháng nhuận 2023/2025 và mẫu 1990",engine/src/calendar.rs và chart.rs
+README.md,6438,40,Trùng mã hoặc kiểu,"Nguồn Mint, CC0 1.0, đồ họa thiên cầu","assets/sources.json, assets/blender và public/journey"
+README.md,6438,41,Trùng mã hoặc kiểu,"Registry shadcn, MIT và font cục bộ","components/ui/LICENSE.md, package.json, assets/sources.json"
+README.md,6438,47,Trùng mã hoặc kiểu,"Mở thẳng form, trải nghiệm ở đường dẫn khác",Mâu thuẫn với R19. app/trai-nghiem/page.tsx chuyển hướng về trang chủ.
+README.md,6438,47,Kiểm tra tự động,"Cuộn xuôi ngược, camera theo thuyền và nút xem nhanh","tests/journey.spec.ts, tests/flows.spec.ts"
+README.md,6438,47,Trùng mã hoặc kiểu,"Thiên cầu, vòng địa chi, bờ sông, giấy lá số mẫu, tranh riêng",app/page.tsx và components/journey
+README.md,6438,47,Trùng mã hoặc kiểu,Thư pháp cục bộ,public/fonts/brush
+README.md,6438,47,Kiểm tra tự động,"Tam hợp, xung chiếu cập nhật theo cung",tests/flows.spec.ts
+README.md,6438,49,Trùng mã hoặc kiểu,Tab trợ lý và mô hình trên loopback,"components/assistant/chat.tsx, engine/src/model_server.rs"
+README.md,6438,49,Kiểm tra tự động,Rust lập lại lá số và đánh mã nguồn,engine/src/assistant.rs history_limits_keep_whole_pairs_and_only_chart_evidence
+README.md,6438,49,Trùng mã hoặc kiểu,"Trả dần, nguồn phải nằm trong bảng Rust","app/api/tro-ly/route.ts Object.hasOwn, schema và slice"
+README.md,6438,49,Kiểm tra tự động,Lịch sử tối đa bốn cặp và câu hỏi mới,"lib/chat-history.ts, tests/contracts.spec.ts, engine/src/assistant.rs"
+README.md,6438,49,Trùng mã hoặc kiểu,Hội thoại trong RAM trang và mô hình có thể ngủ,"components/assistant/chat.tsx, engine/src/model_server.rs"
+README.md,6438,51,Trùng mã hoặc kiểu,"Đường dẫn mô hình, runtime Vulkan Windows, DLL và nguồn tải","assets/sources.json, engine/src/model_server.rs"
+README.md,6438,51,Kiểm tra tự động,SHA-256 của Qwen khi đã cài,"tests/contracts.spec.ts, kiểm tra trên máy có mô hình"
+README.md,6438,51,Trùng mã hoặc kiểu,Khởi động cùng npm start,engine/src/server.rs

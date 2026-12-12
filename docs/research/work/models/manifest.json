@@ -1,0 +1,48 @@
+[
+  {
+    "key": "guong",
+    "source": "https://clevelandart.org/art/1995.376",
+    "download": "https://3d.clevelandart.org/1995.376/mobile/1995.376.glb",
+    "sha256": "4ee8d68b482d7c661fa3203b006145184e6fe187cb26684984a71c7473052598",
+    "bytes": 11685796,
+    "mesh": 1,
+    "images": 4,
+    "extensions": [
+      "KHR_draco_mesh_compression",
+      "KHR_materials_specular",
+      "KHR_materials_ior"
+    ]
+  },
+  {
+    "key": "rong",
+    "source": "https://mint.gg/free-3d-models/chinese-dragon",
+    "download": "https://mint.gg/free-3d-models/download/chinese-dragon",
+    "sha256": "8a1fb2051293d69a6f6955a7494868088b210978e8d67d777d7805a1bd6aaa7a",
+    "bytes": 2439444,
+    "mesh": 1,
+    "images": 3,
+    "extensions": []
+  },
+  {
+    "key": "dan",
+    "source": "https://clevelandart.org/art/1972.76.3",
+    "download": "https://3d.clevelandart.org/1972.76.3/mobile/1972.76.3.glb",
+    "sha256": "7ddb967a3ddbdd385e25208eb928aefb92fcc8545ac1bd4ad80052beeeca0434",
+    "bytes": 4177776,
+    "mesh": 1,
+    "images": 3,
+    "extensions": [
+      "KHR_draco_mesh_compression"
+    ]
+  },
+  {
+    "key": "thien-cau",
+    "source": "https://www.embossify.com/models/armillary-sphere",
+    "download": "https://www.embossify.com/lens/model/armillary-sphere.glb?download=1",
+    "sha256": "de276a279171ed823138bdf3d2a851e8512ac9de847336ebb86407162fa6d342",
+    "bytes": 871880,
+    "mesh": 1,
+    "images": 0,
+    "extensions": []
+  }
+]

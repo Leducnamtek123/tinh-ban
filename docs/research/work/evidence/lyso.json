@@ -1,0 +1,358 @@
+{
+ "url": "https://lyso.vn/lasotuvi.php",
+ "title": "Lý số Việt Nam - Tử vi - Xem tử vi - Lá số tử vi - Luận giải, tư vấn tử vi trực tuyến",
+ "width": 1510,
+ "text": "Trang chủ\nỨng dụng\nDiễn đàn\nThư viện\nLiên hệ\nĐăng nhập\nĐăng ký\n\nBỏ qua nội dung\n\nTrang chủ\nỨng dụng\nLá số Tử vi\nBài gần đây\nBài chưa được trả lời\nTìm kiếm\nHỏi đáp\nKhám phá thêm\nLá số tử vi\nlá số tử vi\ntử vi trọn đời\nTử vi - Xem tử vi - Lá số tử vi - Luận giải, tư vấn tử vi trực tuyến\n\nDịch vụ lấy lá số tử vi, an sao tử vi nhanh, đẹp, chính xác và miễn phí. Tư vấn, luận giải tử vi có uy tín, xem tử vi trọn đời, vận hạn từng năm. Có thể quản lý danh sách lá số của mình và chia sẻ lá số thuận tiện.Lá số tử vi\n\n\n\nỨng dụng Lý số\nLịch vạn sự\nLá số Tử vi\nLá số Tứ trụ\nBát trạch\nLuận quẻ Dịch\n  \nBạn chưa có lá số nào, bạn có thể lấy lá số mới\n\nBạn chưa đăng nhập vào hệ thống để có thể sử dụng được các dịch vụ của chúng tôi. Bạn cần đăng nhập bằng tên đăng nhập và mật khẩu đã đăng ký. Nếu bạn chưa đăng ký thì hãy đăng ký tài khoản.\n\nĐĂNG NHẬP  •  ĐĂNG KÝ\nTên đăng nhập:  Mật khẩu:  | Tự động đăng nhập  \nNhập thông tin đầy đủ rồi bấm vào nút xác nhận. Sau đó có thể chia sẻ thông tin hoặc dịch vụ luận giải\nHọ tên\n    (Có thể ẩn thông tin này)\nĐịa chỉ\n    (Chỉ mình bạn biết)\nĐiện thoại\n    (Chỉ mình bạn biết)\nGiới tính\nNam    Nữ   \nLoại lịch\nDương lịch:     Âm lịch: \nNgày sinh\nGiờ \n00\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n    Phút \n00\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n    Ngày \n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n    Tháng \n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n    Năm    \nNăm xem\n   (Nhập năm xem theo dương lịch hoặc tuổi âm lịch)\nTùy chọn\nẨn họ tên    Ẩn ngày sinh    Theo âm lịch GMT+8 \nTuổi Nhâm sao Thiên Phủ hóa Khoa   \nMô tả bản thân\n\nThông tin về hình dáng, tính tình, gia cảnh, một số vận hạn đã trải qua. Nêu câu hỏi cần giải đáp\nPhân quyền xem\nTất cả mọi người\nThành viên Lý số\nBạn và bạn bè\nBạn và ban tư vấn\nChỉ riêng danh sách\nChỉ riêng mình bạn\nPhân quyền luận\nTất cả mọi người\nThành viên Lý số\nBạn và bạn bè\nBạn và ban tư vấn\nChỉ riêng danh sách\nChỉ riêng mình bạn\n       \n\n\nKhám phá thêm\nLuận giải tử vi\nTư vấn tử vi\nvận hạn từng năm\nTrang chủ\nDiễn đàn\nMúi giờ UTC+07:00\nXóa hết cookie\nChia sẻ\nLiên hệ\n\nPowered by phpBB®  Forum Software © phpBB Limited Diễn đàn trực tuyến\n\nChính sách bảo mật | Điều khoản tham gia",
+ "forms": [
+  {
+   "tag": "INPUT",
+   "id": "txtSearch",
+   "name": "search_txt",
+   "type": "text",
+   "placeholder": "",
+   "label": "",
+   "options": null,
+   "y": 977
+  },
+  {
+   "tag": "INPUT",
+   "id": "btnSearch",
+   "name": "search",
+   "type": "submit",
+   "placeholder": "",
+   "label": "",
+   "options": null,
+   "y": 976
+  },
+  {
+   "tag": "INPUT",
+   "id": "username",
+   "name": "username",
+   "type": "text",
+   "placeholder": "",
+   "label": "Tên đăng nhập: ",
+   "options": null,
+   "y": 823
+  },
+  {
+   "tag": "INPUT",
+   "id": "password",
+   "name": "password",
+   "type": "password",
+   "placeholder": "",
+   "label": "Mật khẩu: ",
+   "options": null,
+   "y": 823
+  },
+  {
+   "tag": "INPUT",
+   "id": "autologin",
+   "name": "autologin",
+   "type": "checkbox",
+   "placeholder": "",
+   "label": "Tự động đăng nhập ",
+   "options": null,
+   "y": 831
+  },
+  {
+   "tag": "INPUT",
+   "id": "",
+   "name": "login",
+   "type": "submit",
+   "placeholder": "",
+   "label": "",
+   "options": null,
+   "y": 824
+  },
+  {
+   "tag": "INPUT",
+   "id": "txtHoTen",
+   "name": "ho_ten",
+   "type": "text",
+   "placeholder": "",
+   "label": "",
+   "options": null,
+   "y": 938
+  },
+  {
+   "tag": "INPUT",
+   "id": "txtDiaChi",
+   "name": "dia_chi",
+   "type": "text",
+   "placeholder": "",
+   "label": "",
+   "options": null,
+   "y": 982
+  },
+  {
+   "tag": "INPUT",
+   "id": "txtDienThoai",
+   "name": "dien_thoai",
+   "type": "text",
+   "placeholder": "",
+   "label": "",
+   "options": null,
+   "y": 1025
+  },
+  {
+   "tag": "INPUT",
+   "id": "radNam",
+   "name": "gioi_tinh",
+   "type": "radio",
+   "placeholder": "",
+   "label": "Nam ",
+   "options": null,
+   "y": 1074
+  },
+  {
+   "tag": "INPUT",
+   "id": "radNu",
+   "name": "gioi_tinh",
+   "type": "radio",
+   "placeholder": "",
+   "label": "Nữ ",
+   "options": null,
+   "y": 1074
+  },
+  {
+   "tag": "INPUT",
+   "id": "duong_lich",
+   "name": "loai_lich",
+   "type": "radio",
+   "placeholder": "",
+   "label": "Dương lịch: ",
+   "options": null,
+   "y": 1108
+  },
+  {
+   "tag": "INPUT",
+   "id": "am_lich",
+   "name": "loai_lich",
+   "type": "radio",
+   "placeholder": "",
+   "label": "Âm lịch: ",
+   "options": null,
+   "y": 1108
+  },
+  {
+   "tag": "SELECT",
+   "id": "selGioD",
+   "name": "gio_duong",
+   "type": "select-one",
+   "placeholder": "",
+   "label": "",
+   "options": [
+    "00",
+    "01",
+    "02",
+    "03"
+   ],
+   "y": 1135
+  },
+  {
+   "tag": "SELECT",
+   "id": "selPhutD",
+   "name": "phut_duong",
+   "type": "select-one",
+   "placeholder": "",
+   "label": "",
+   "options": [
+    "00",
+    "01",
+    "02",
+    "03"
+   ],
+   "y": 1135
+  },
+  {
+   "tag": "SELECT",
+   "id": "selNgayD",
+   "name": "ngay_duong",
+   "type": "select-one",
+   "placeholder": "",
+   "label": "",
+   "options": [
+    "01",
+    "02",
+    "03",
+    "04"
+   ],
+   "y": 1135
+  },
+  {
+   "tag": "SELECT",
+   "id": "selThangD",
+   "name": "thang_duong",
+   "type": "select-one",
+   "placeholder": "",
+   "label": "",
+   "options": [
+    "01",
+    "02",
+    "03",
+    "04"
+   ],
+   "y": 1135
+  },
+  {
+   "tag": "INPUT",
+   "id": "selNamD",
+   "name": "nam_duong",
+   "type": "number",
+   "placeholder": "",
+   "label": "",
+   "options": null,
+   "y": 1162
+  },
+  {
+   "tag": "INPUT",
+   "id": "txtNamX",
+   "name": "nam_xem",
+   "type": "number",
+   "placeholder": "",
+   "label": "",
+   "options": null,
+   "y": 1206
+  },
+  {
+   "tag": "INPUT",
+   "id": "chkAnTen",
+   "name": "an_ten",
+   "type": "checkbox",
+   "placeholder": "",
+   "label": "Ẩn họ tên ",
+   "options": null,
+   "y": 1255
+  },
+  {
+   "tag": "INPUT",
+   "id": "chkAnNgay",
+   "name": "an_ngay",
+   "type": "checkbox",
+   "placeholder": "",
+   "label": "Ẩn ngày sinh ",
+   "options": null,
+   "y": 1255
+  },
+  {
+   "tag": "INPUT",
+   "id": "chkLichTQ",
+   "name": "lich_gmt8",
+   "type": "checkbox",
+   "placeholder": "",
+   "label": "Theo âm lịch GMT+8 ",
+   "options": null,
+   "y": 1255
+  },
+  {
+   "tag": "INPUT",
+   "id": "chkNhamHK",
+   "name": "nham_hk",
+   "type": "checkbox",
+   "placeholder": "",
+   "label": "Tuổi Nhâm sao Thiên Phủ hóa Khoa ",
+   "options": null,
+   "y": 1277
+  },
+  {
+   "tag": "TEXTAREA",
+   "id": "noidung",
+   "name": "noi_dung",
+   "type": "textarea",
+   "placeholder": "",
+   "label": "",
+   "options": null,
+   "y": 1305
+  },
+  {
+   "tag": "SELECT",
+   "id": "selQuyenXem",
+   "name": "quyen_xem",
+   "type": "select-one",
+   "placeholder": "",
+   "label": "",
+   "options": [
+    "Tất cả mọi người",
+    "Thành viên Lý số",
+    "Bạn và bạn bè",
+    "Bạn và ban tư vấn"
+   ],
+   "y": 1524
+  },
+  {
+   "tag": "SELECT",
+   "id": "selQuyenLuan",
+   "name": "quyen_luan",
+   "type": "select-one",
+   "placeholder": "",
+   "label": "",
+   "options": [
+    "Tất cả mọi người",
+    "Thành viên Lý số",
+    "Bạn và bạn bè",
+    "Bạn và ban tư vấn"
+   ],
+   "y": 1562
+  },
+  {
+   "tag": "INPUT",
+   "id": "",
+   "name": "",
+   "type": "button",
+   "placeholder": "",
+   "label": "",
+   "options": null,
+   "y": 1600
+  },
+  {
+   "tag": "INPUT",
+   "id": "btnPost",
+   "name": "post",
+   "type": "submit",
+   "placeholder": "",
+   "label": "",
+   "options": null,
+   "y": 1600
+  }
+ ],
+ "buttons": [
+  "Tìm",
+  "Đăng nhập",
+  "Xác nhận"
+ ],
+ "heads": [
+  "Tử vi - Xem tử vi - Lá số tử vi - Luận giải, tư vấn tử vi trực tuyến",
+  "Ứng dụng Lý số",
+  "ĐĂNG NHẬP  •  ĐĂNG KÝ"
+ ],
+ "links": [
+  [
+   "Lá số Tử vi",
+   "https://lyso.vn/lasotuvi.php"
+  ],
+  [
+   "Tử vi - Xem tử vi - Lá số tử vi - Luận giải, tư vấn tử vi trực tuyến",
+   "https://lyso.vn/lasotuvi.php"
+  ],
+  [
+   "Lá số Tử vi",
+   "https://lyso.vn/lasotuvi.php"
+  ],
+  [
+   "Lá số Tứ trụ",
+   "https://lyso.vn/lasotutru.php"
+  ],
+  [
+   "Điều khoản tham gia",
+   "https://lyso.vn/ucp.php?mode=terms&sid=84d46455e285fc62606e15a72654acc6"
+  ]
+ ],
+ "assets": [
+  [
+   "Trang chủ",
+   "https://lyso.vn/images/icons/icon-64x64.png"
+  ]
+ ],
+ "status": 200,
+ "mobileWidth": 1005
+}
