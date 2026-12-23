@@ -1,7 +1,12 @@
+import { majorStar } from "./stars";
 import { formatDate, type Chart } from "../types";
 import { position } from "../../components/board";
 
-export function downloadBoard(chart: Chart, hidden: boolean) {
+export function downloadBoard(
+  chart: Chart,
+  hidden: boolean,
+  notes: string[][],
+) {
   const canvas = document.createElement("canvas");
   canvas.width = 1600;
   canvas.height = 2000;
@@ -26,10 +31,13 @@ export function downloadBoard(chart: Chart, hidden: boolean) {
       y + 86,
       360,
     );
-    const lines = [h.major.join(" · ") || "Vô chính diệu"];
+    const lines = [
+      h.major.map((s) => majorStar(s, h.branch).label).join(" · ") ||
+        "Vô chính diệu",
+    ];
     for (let n = 0; n < h.minor.length; n += 2)
       lines.push(h.minor.slice(n, n + 2).join(" · "));
-    lines.push(...h.transformations);
+    lines.push(...h.transformations, ...notes[i]);
     lines.forEach((line, j) => {
       ctx.fillStyle = j === 0 ? "#85391f" : "#244d53";
       ctx.fillText(

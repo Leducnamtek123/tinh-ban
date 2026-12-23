@@ -1,5 +1,7 @@
 "use client";
 import { useState, useRef } from "react";
+import { TraitGuide } from "./trait-guide";
+import { handwriting } from "@/lib/lbs/handwriting";
 import { traits } from "@/lib/lbs/systems";
 import { QuickInput } from "./bay-cach-nhap";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
@@ -40,6 +42,21 @@ export function Traits({
   const [images, store] = useState<Fields>({});
   const [active, open] = useState("");
   const [paths, draw] = useState<Fields>({});
+  const area = useRef<SVGSVGElement>(null);
+  function finish() {
+    if (index === 3 && paths[active] && area.current) {
+      const { width, height } = area.current.getBoundingClientRect();
+      const result = handwriting(paths[active], width / height);
+      if (result)
+        set((values) => ({
+          ...values,
+          [active]: result.tilt,
+          [active + " · Dòng"]: result.line,
+          [active + " · Cỡ"]: result.size,
+        }));
+    }
+    open("");
+  }
   const drawing = useRef(false);
   function update(key: string, value: string) {
     set((old) => ({ ...old, [key]: value }));
@@ -59,8 +76,15 @@ export function Traits({
         ))}
       </select>
       <p>
-        Chụp chính diện, đủ sáng, rõ đường nét. Chạm khung để phóng to và đánh
-        dấu. Ảnh và nét vẽ chỉ ở trang này.
+        {
+          [
+            "Chụp thẳng hoặc nghiêng, đủ sáng. Chạm khung để chấm nốt ruồi.",
+            "Mở lòng bàn tay dưới ánh sáng đều. Chạm khung để tô theo đường chỉ tay.",
+            "Chụp gần đầu ngón tay, lấy nét ở giữa vân.",
+            "Chạm khung để viết một dòng hoặc ký. Máy ước tính độ nghiêng, hướng dòng và cỡ nét theo khung. Bạn có thể chỉnh lại.",
+          ][index]
+        }{" "}
+        Ảnh và nét vẽ chỉ ở trang này.
       </p>
       <div className="lbs-traits">
         {slots[index].map((key) => {
@@ -95,6 +119,26 @@ export function Traits({
                   <option key={v}>{v}</option>
                 ))}
               </select>
+              {index === 3 &&
+                Object.entries({
+                  Dòng: ["Đi lên", "Đi ngang", "Đi xuống"],
+                  Cỡ: ["Nhỏ", "Vừa", "Lớn"],
+                }).map(([label, options]) => {
+                  const id = key + " · " + label;
+                  return (
+                    <select
+                      key={id}
+                      aria-label={id}
+                      value={data[id] || ""}
+                      onChange={(e) => update(id, e.target.value)}
+                    >
+                      <option value="">{label} chưa tính</option>
+                      {options.map((option) => (
+                        <option key={option}>{option}</option>
+                      ))}
+                    </select>
+                  );
+                })}
               {selected >= 0 && (
                 <p>
                   Sách tướng xưa cho rằng đặc điểm này gợi{" "}
@@ -124,6 +168,7 @@ export function Traits({
         >
           <DialogTitle>{active}</DialogTitle>
           <svg
+            ref={area}
             aria-label="Vùng vẽ"
             style={{
               touchAction: "none",
@@ -168,11 +213,17 @@ export function Traits({
             }}
             onLostPointerCapture={() => (drawing.current = false)}
           >
+            <TraitGuide
+              index={index}
+              shape={data[active]}
+              active={active}
+              photo={!!images[active]}
+            />
             <path
               d={paths[active] || ""}
               fill="none"
               stroke="#a4462f"
-              strokeWidth=".65"
+              strokeWidth={index === 0 ? 1.8 : 0.65}
               strokeLinecap="round"
             />
           </svg>
@@ -180,7 +231,7 @@ export function Traits({
             <button onClick={() => draw({ ...paths, [active]: "" })}>
               Xóa nét
             </button>
-            <button onClick={() => open("")}>Xong</button>
+            <button onClick={finish}>Xong</button>
           </div>
         </DialogContent>
       </Dialog>

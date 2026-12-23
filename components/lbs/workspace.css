@@ -499,9 +499,6 @@ body:has(.lbs) :is(.site-mast, .site-foot) {
   margin: 8px 0;
 }
 @media (max-width: 820px) {
-  .lbs-card .lbs-title h1 {
-    font-size: 24px;
-  }
   .lbs .lbs-card .lbs-year button,
   .lbs .lbs-year summary {
     padding-inline: 8px;
@@ -641,4 +638,17 @@ body:has(.lbs) :is(.site-mast, .site-foot) {
   .lbs-report .board-scroll .board {
     grid-template-rows: repeat(4, minmax(130px, auto));
   }
+}
+
+.lbs .inscription-hoa,
+.lbs-book .inscription-hoa {
+  border: 1px solid #976288;
+  border-radius: 4px;
+  padding: 1px 3px;
+}
+.lbs .lbs-mark {
+  display: block;
+}
+.lbs .lbs-year button[aria-pressed="true"] {
+  font-weight: 600;
 }

@@ -66,6 +66,8 @@ test("home quick entry uses only local computation and all methods open", async 
   await page.getByRole("button", { name: "Lập lá số", exact: true }).click();
   await page.getByRole("button", { name: "Xem kết quả" }).click();
   await expect(page.locator(".board .cell")).toHaveCount(12);
+  await expect(page.locator(".board")).toContainText("Thiên Cơ (Đ)");
+  await expect(page.locator(".board")).toContainText("Thiên Phủ (M)");
   for (const width of [360, 390, 412, 1280]) {
     await page.setViewportSize({ width, height: 840 });
     await verifyWidth(page);
@@ -426,4 +428,33 @@ test("360 assistant reads the local chart with the installed backend or the offl
     expect((await res.json()).answer).toContain("Thiên Cơ");
   } else await expect(panel.getByRole("status")).toContainText("Trên máy");
   await expect(panel.getByRole("status")).toContainText("Thiên Cơ");
+});
+
+test("handwriting keeps derived text editable and never saves stroke coordinates", async ({
+  page,
+}) => {
+  page.on("dialog", (d) => d.accept());
+  await page.goto("/tu-soi");
+  await page.getByLabel("Phần tự soi").selectOption("3");
+  await page.locator(".lbs-photo").last().click();
+  const box = await page.getByLabel("Vùng vẽ").boundingBox();
+  if (!box) throw Error("Missing drawing area");
+  await page.mouse.move(box.x + 20, box.y + box.height * 0.6);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.4, {
+    steps: 12,
+  });
+  await page.mouse.up();
+  await page.getByText("Xong", { exact: true }).click();
+  await expect(page.getByLabel("Chữ ký · Dòng")).toHaveValue("Đi lên");
+  await page.getByLabel("Chữ ký · Cỡ").selectOption("Nhỏ");
+  await page.getByText("Lưu lựa chọn bằng chữ").click();
+  const value = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("tinh-ban:lbs-vault:v1")!),
+  );
+  expect(value.innate_traits.features).toEqual({
+    "Chữ ký · Dòng": "Đi lên",
+    "Chữ ký · Cỡ": "Nhỏ",
+    "Chữ ký": expect.any(String),
+  });
 });

@@ -1,3 +1,4 @@
+import { majorStar } from "@/lib/lbs/stars";
 import type { House } from "@/lib/types";
 
 export function HouseInscription({ h }: { h: House }) {
@@ -15,7 +16,18 @@ export function HouseInscription({ h }: { h: House }) {
       </strong>
       <span className="inscription-major">
         {h.major.length ? (
-          h.major.map((s) => <span key={s}>{s}</span>)
+          h.major.map((s) => {
+            const star = majorStar(s, h.branch);
+            return (
+              <span
+                key={s}
+                style={{ color: star.color }}
+                title={star.description}
+              >
+                {star.label}
+              </span>
+            );
+          })
         ) : (
           <em>Vô chính diệu</em>
         )}

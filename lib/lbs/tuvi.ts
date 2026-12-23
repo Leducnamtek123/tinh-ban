@@ -1,3 +1,4 @@
+import { majorStar } from "./stars";
 import type { Chart, House } from "../types";
 import type { Result } from "./compute";
 import { branches, stems, topics } from "./systems";
@@ -106,6 +107,56 @@ export function annual(result: Result, year: number) {
     stars
   );
 }
+export const annualTopics = [
+  [
+    "Gắn bó và hôn nhân",
+    ["Phu Thê", "Mệnh"],
+    "Hai người cần nói rõ mong muốn nào trong năm này?",
+  ],
+  [
+    "Công việc",
+    ["Quan Lộc", "Thiên Di"],
+    "Khi vai trò thay đổi, bạn cần thêm hỗ trợ nào từ bên ngoài?",
+  ],
+  [
+    "Tiền và nhà",
+    ["Tài Bạch", "Điền Trạch"],
+    "Nhu cầu nào của không gian sống cần được ưu tiên khi bàn về chi tiêu?",
+  ],
+  [
+    "Gia đình",
+    ["Phụ Mẫu", "Phúc Đức"],
+    "Nếp sinh hoạt nào giúp các thế hệ gần nhau hơn?",
+  ],
+] as const;
+export function annualReading(result: Result, index: number) {
+  const chart = result.chart!;
+  const [, titles, question] = annualTopics[index];
+  const annualChanges = changes(result, (chart.viewYear + 6) % 10);
+  return [
+    ...titles.map((title) => {
+      const h = chart.houses.find((h) => h.title === title)!;
+      const markers = annualChanges
+        .filter((change) => change.target === h)
+        .map((change) => change.star + " hóa " + change.mark);
+      if (h.yearly) markers.push("tiểu hạn");
+      if (h.activePeriod) markers.push("đại vận");
+      return (
+        title +
+        " tại " +
+        h.branch +
+        " · " +
+        (h.major.join(", ") || "Vô chính diệu") +
+        ". " +
+        (markers.length
+          ? "Năm " + chart.viewYear + " có " + markers.join(", ") + ". "
+          : "") +
+        palaceReading(chart, h)[0]
+      );
+    }),
+    question,
+  ];
+}
 export function chapters(result: Result) {
   const chart = result.chart!;
   const period = [...chart.houses].sort(
@@ -133,7 +184,11 @@ export function chapters(result: Result) {
       .map((h) => ({
         title: h.title,
         lines: [
-          h.stemBranch + " · " + (h.major.join(", ") || "Vô chính diệu"),
+          h.stemBranch +
+            " · " +
+            (h.major
+              .map((star) => majorStar(star, h.branch).label)
+              .join(", ") || "Vô chính diệu"),
           ...palaceReading(chart, h),
           "Phụ tinh · " + h.minor.join(", "),
           ...h.transformations,
@@ -203,6 +258,10 @@ export function chapters(result: Result) {
             chart.houses[i + 6].branch,
         ),
     },
+    ...annualTopics.map(([title], i) => ({
+      title: title + " · " + chart.viewYear,
+      lines: annualReading(result, i),
+    })),
     ...topics.map(([title], i) => ({ title, lines: topicText(chart, i) })),
     {
       title: "Dữ liệu và phương pháp",
@@ -226,6 +285,10 @@ export function annotations(result: Result, moving: boolean, foot: boolean) {
   const yearly = houses.findIndex((h) => h.yearly);
   const direction = result.profile.birth.gender === "nam" ? 1 : -1;
   const period = houses.find((h) => h.activePeriod);
+  const periodStart = period ? houses.indexOf(period) : -1;
+  const destiny = houses.findIndex((h) => h.title === "Mệnh");
+  const relativeTitle = (i: number, start: number) =>
+    houses[(destiny + i - start + 12) % 12].title;
   const annualStars = moving ? changes(result, (viewYear + 6) % 10) : [];
   const decade =
     moving && period
@@ -243,6 +306,8 @@ export function annotations(result: Result, moving: boolean, foot: boolean) {
       const year = viewYear + (((i - yearly) * direction + 12) % 12);
       const month = ((i - ((viewYear + 8) % 12) + 12) % 12) + 1;
       lines.push("Năm " + year + " · th." + month);
+      if (periodStart >= 0) lines.push("ĐV. " + relativeTitle(i, periodStart));
+      lines.push("LN. " + relativeTitle(i, (viewYear + 8) % 12));
     }
     return lines;
   });

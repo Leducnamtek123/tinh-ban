@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import { elements, dignity } from "@/lib/lbs/stars";
 import { Board } from "../board";
 import { Options } from "./birth";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
@@ -9,6 +10,8 @@ import {
   annual,
   chapters,
   schoolReading,
+  annualTopics,
+  annualReading,
   topicText,
 } from "@/lib/lbs/tuvi";
 import { topics, schools, branches, stems } from "@/lib/lbs/systems";
@@ -171,6 +174,7 @@ export function TuVi({
   const [book, showBook] = useState(false);
   const [tab, select] = useState(0);
   const [topic, choose] = useState(0);
+  const [annualTopic, chooseAnnual] = useState(0);
   const [moving, toggle] = useState(false);
   const [simple, simplify] = useState(false);
   const [wide, expand] = useState(false);
@@ -273,14 +277,22 @@ export function TuVi({
               e.currentTarget.closest("details")?.removeAttribute("open")
             }
           >
-            <button onClick={() => toggle(!moving)}>Sao lưu · L</button>
-            <button onClick={() => downloadBoard(chart, hidden)}>
+            <button aria-pressed={moving} onClick={() => toggle(!moving)}>
+              Sao lưu · L
+            </button>
+            <button
+              onClick={() =>
+                downloadBoard(chart, hidden, annotations(result, moving, foot))
+              }
+            >
               Tải ảnh PNG
             </button>
             <button onClick={() => simplify(!simple)}>
               {simple ? "Đủ chữ" : "Bớt chữ"} · B
             </button>
-            <button onClick={() => showFoot(!foot)}>Chân cung · C</button>
+            <button aria-pressed={foot} onClick={() => showFoot(!foot)}>
+              Chân cung · C
+            </button>
             <button onClick={() => expand(!wide)}>Toàn màn hình · F</button>
             <button onClick={() => project(!present)}>Trình chiếu · P</button>
             <button onClick={() => window.print()}>In / PDF</button>
@@ -313,9 +325,22 @@ export function TuVi({
             />
           </div>
           <details>
-            <summary>Chú giải thiên bàn</summary>ĐV là đại vận, TH là tiểu hạn.
-            Đường liền nối tam hợp, đường đứt nối cung xung chiếu. L. là Tứ Hóa
-            năm xem, ĐV. là Tứ Hóa đại vận. Chạm cung để đọc.
+            <summary>Chú giải thiên bàn</summary>
+            <p>
+              {Object.entries(dignity)
+                .map(([code, title]) => code + " · " + title)
+                .join("　")}
+            </p>
+            <p>
+              {Object.entries(elements).map(([element, color]) => (
+                <strong key={element} style={{ color }}>
+                  {element}　
+                </strong>
+              ))}
+            </p>
+            ĐV là đại vận, LN là lưu niên, TH là tiểu hạn. Đường liền nối tam
+            hợp, đường đứt nối cung xung chiếu. L. là Tứ Hóa năm xem, ĐV. là Tứ
+            Hóa đại vận. Chạm cung để đọc.
           </details>
         </>
       )}
@@ -382,6 +407,21 @@ export function TuVi({
       )}
       {tab === 4 && (
         <>
+          <label>
+            Chuyên đề năm {chart.viewYear}
+            <select
+              value={annualTopic}
+              onChange={(e) => chooseAnnual(+e.target.value)}
+            >
+              {annualTopics.map(([title], i) => (
+                <option key={title} value={i}>
+                  {title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Lines lines={annualReading(result, annualTopic)} />
+          <h3>Luận theo chủ đề</h3>
           <TopicChooser value={topic} choose={choose} />
           <Lines lines={topicText(chart, topic)} />
           <p>{annual(result, chart.viewYear)}</p>
@@ -397,6 +437,19 @@ export function TuVi({
             change={(calc_options) => update({ ...profile, calc_options })}
           />
         </div>
+        <details>
+          <summary>Quy tắc từng trường phái</summary>
+          <p>
+            Nam phái và Vân Đằng dùng vị trí sao cùng Tứ Hóa năm sinh. Tam Hợp
+            xét cung đang chọn, hai cung hợp và cung đối diện.
+          </p>
+          <p>
+            Tứ Hóa phái lấy can từng cung để tìm sao hóa và cung nhận, kèm tự
+            hóa và cung xung Kỵ. Khâm Thiên xét thêm lai nhân, hóa ra từ chính
+            cung và hóa về phía đối cung.
+          </p>
+          <p>Trung Châu chưa có bộ tính riêng.</p>
+        </details>
         {!excluded.includes(selected) && (
           <Lines lines={schoolReading(result, house)} />
         )}
