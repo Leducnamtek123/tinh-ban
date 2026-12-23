@@ -35,7 +35,10 @@ import {
 import { FieldError } from "./ui/field-error";
 import { SectionIcon } from "./section-icon";
 import { formatDate, hours, type Birth, type Chart } from "@/lib/types";
-import { birthLimits, daysInMonth } from "@/lib/birth-guard";
+import { Checkbox } from "./ui/checkbox";
+import { RadioGroup } from "radix-ui";
+import { homeFields, fieldMessages } from "@/lib/birth-fields";
+import { birthLimits } from "@/lib/birth-guard";
 import { ChartError, requestChart } from "@/lib/chart";
 import { recall, remember } from "@/lib/session";
 
@@ -50,30 +53,8 @@ type Fields = {
   leap: boolean;
   viewYear: string;
 };
-type FieldErrors = Partial<Record<keyof Fields, string>>;
-function validate(f: Fields): FieldErrors {
-  const errors: FieldErrors = {};
-  const ranges = [
-    ["day", "ngày sinh", 1, f.calendar === "solar" ? 31 : 30],
-    ["month", "tháng sinh", ...birthLimits.month],
-    ["year", "năm sinh", ...birthLimits.year],
-    ["viewYear", "năm xem", ...birthLimits.viewYear],
-  ] as const;
-  for (const [k, name, min, max] of ranges) {
-    if (!f[k]) errors[k] = "Vui lòng nhập " + name + ".";
-    else if (!/^\d+$/.test(f[k]) || +f[k] < min || +f[k] > max)
-      errors[k] = "Nhập " + name + " từ " + min + " đến " + max + ".";
-  }
-  if (
-    f.calendar === "solar" &&
-    !errors.month &&
-    !errors.year &&
-    !errors.day &&
-    +f.day > daysInMonth(f.calendar, +f.year, +f.month)
-  )
-    errors.day = "Ngày này không có trong tháng sinh đã chọn.";
-  if (!f.hour) errors.hour = "Vui lòng chọn canh giờ sinh.";
-  return errors;
+function validate(fields: Fields) {
+  return fieldMessages(homeFields(fields.calendar).safeParse(fields).error);
 }
 function initial(): Fields {
   return {
@@ -94,7 +75,8 @@ function initial(): Fields {
 export function BirthForm() {
   const [f, setF] = useState<Fields>(initial);
   const [submitted, setSubmitted] = useState(false);
-  const invalid = submitted ? validate(f) : {};
+  const [engineErrors, setEngineErrors] = useState<Record<string, string>>({});
+  const invalid = { ...(submitted ? validate(f) : {}), ...engineErrors };
   function errorProps(k: keyof Fields) {
     return {
       "aria-invalid": !!invalid[k],
@@ -127,6 +109,7 @@ export function BirthForm() {
     pending.current?.abort();
     pending.current = null;
     setLoading(false);
+    setEngineErrors({});
     setF((old) => ({ ...old, [k]: v }));
     setError("");
   }
@@ -134,6 +117,7 @@ export function BirthForm() {
     e.preventDefault();
     if (pending.current) return;
     setError("");
+    setEngineErrors({});
     setSubmitted(true);
     const problems = validate(f);
     const first = (["day", "month", "year", "hour", "viewYear"] as const).find(
@@ -163,6 +147,17 @@ export function BirthForm() {
       if (!controller.signal.aborted) setReview({ birth, chart });
     } catch (cause) {
       if (controller.signal.aborted) return;
+      if (
+        cause instanceof ChartError &&
+        /^(Năm xem|Ngày |Tháng )/.test(cause.message)
+      ) {
+        const key = cause.message.startsWith("Năm xem") ? "viewYear" : "day";
+        setEngineErrors({ [key]: cause.message });
+        document
+          .getElementById(key === "viewYear" ? "view-year" : key)
+          ?.focus();
+        return;
+      }
       setError(
         cause instanceof ChartError
           ? cause.message
@@ -220,21 +215,25 @@ export function BirthForm() {
             </div>
             <fieldset className="field">
               <legend>Giới tính</legend>
-              <div className="gender-seg">
+              <RadioGroup.Root
+                className="gender-seg"
+                aria-label="Giới tính"
+                value={f.gender}
+                onValueChange={(value) =>
+                  field("gender", value === "nu" ? "nu" : "nam")
+                }
+              >
                 {(["nam", "nu"] as const).map((v) => (
                   <label key={v} className={f.gender === v ? "picked" : ""}>
-                    <input
-                      type="radio"
-                      name="gender"
+                    <RadioGroup.Item
+                      className="radio-dot"
+                      aria-label={v === "nam" ? "Nam" : "Nữ"}
                       value={v}
-                      checked={f.gender === v}
-                      onChange={() => field("gender", v)}
                     />
-                    <span className="radio-dot" />
                     {v === "nam" ? "Nam" : "Nữ"}
                   </label>
                 ))}
-              </div>
+              </RadioGroup.Root>
             </fieldset>
           </div>
           <div className="field date-group">
@@ -260,18 +259,10 @@ export function BirthForm() {
                   <Input
                     {...errorProps(k)}
                     required
-                    type="number"
+                    type="text"
                     id={k}
                     inputMode="numeric"
                     aria-label={["Ngày sinh", "Tháng sinh", "Năm sinh"][i]}
-                    min={[1, birthLimits.month[0], birthLimits.year[0]][i]}
-                    max={
-                      [
-                        f.calendar === "solar" ? 31 : 30,
-                        birthLimits.month[1],
-                        birthLimits.year[1],
-                      ][i]
-                    }
                     placeholder={["Ngày", "Tháng", "Năm"][i]}
                     value={f[k]}
                     onChange={(e) => field(k, e.target.value)}
@@ -282,10 +273,9 @@ export function BirthForm() {
             </div>
             {f.calendar === "lunar" && (
               <label className="check">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={f.leap}
-                  onChange={(e) => field("leap", e.target.checked)}
+                  onCheckedChange={(v) => field("leap", v === true)}
                 />{" "}
                 Sinh vào tháng nhuận
               </label>
@@ -319,12 +309,10 @@ export function BirthForm() {
                 <CalendarDays size={16} />
                 <Input
                   required
-                  type="number"
+                  type="text"
                   inputMode="numeric"
                   id="view-year"
                   {...errorProps("viewYear")}
-                  min={birthLimits.viewYear[0]}
-                  max={birthLimits.viewYear[1]}
                   value={f.viewYear}
                   onChange={(e) => field("viewYear", e.target.value)}
                 />

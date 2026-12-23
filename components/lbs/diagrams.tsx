@@ -1,4 +1,6 @@
 "use client";
+import { FormSelect } from "../ui/form-select";
+import { SelectItem } from "../ui/select";
 import { useState } from "react";
 import type { Result } from "@/lib/lbs/compute";
 import { sky } from "@/lib/lbs/sky";
@@ -132,17 +134,17 @@ export function Diagram({ id, result }: { id: string; result: Result }) {
           </g>
         ))}
       </svg>
-      <select
+      <FormSelect
         aria-label="Vị trí thiên thể"
         value={selected}
-        onChange={(e) => select(+e.target.value)}
+        onValueChange={(value) => select(+value)}
       >
         {positions.map((_, i) => (
-          <option value={i} key={i}>
+          <SelectItem value={String(i)} key={i}>
             {i + 1}. {western[i + 1]}
-          </option>
+          </SelectItem>
         ))}
-      </select>
+      </FormSelect>
       <p>
         {western
           .slice(11, -1)

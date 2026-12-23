@@ -43,16 +43,30 @@ export function download(content: string, name: string) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+const documentText = z
+  .string()
+  .trim()
+  .min(1, "Nhập nội dung hoặc liên kết.")
+  .max(20000, "Tài liệu được dài tối đa 20.000 ký tự.")
+  .transform((text, ctx) => {
+    if (!/^[a-z][\w+.-]*:/i.test(text)) return text;
+    if (!/^https?:\/\//i.test(text) || !URL.canParse(text)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Nhập liên kết hợp lệ bắt đầu bằng http:// hoặc https://.",
+      });
+      return z.NEVER;
+    }
+    const url = new URL(text);
+    url.username = "";
+    url.password = "";
+    return url.href;
+  })
+  .pipe(z.string().max(20000, "Liên kết quá dài sau khi chuẩn hóa."));
 export function cleanText(input: string) {
-  const text = input.trim();
-  if (!text || text.length > 20000) throw Error("Nhập từ 1 đến 20.000 ký tự.");
-  if (!/^[a-z][\w+.-]*:/i.test(text)) return text;
-  const url = new URL(text);
-  if (!["https:", "http:"].includes(url.protocol))
-    throw Error("Liên kết cần dùng http hoặc https.");
-  url.username = "";
-  url.password = "";
-  return url.href;
+  const parsed = documentText.safeParse(input);
+  if (!parsed.success) throw new Error(parsed.error.issues[0].message);
+  return parsed.data;
 }
 
 export const permissions = {
@@ -61,7 +75,7 @@ export const permissions = {
   export_vault: "Xuất hồ sơ hoặc kho cá nhân ra tệp .lbs",
   analyze_photo_with_ai: "Gửi ảnh cho AI khi bấm Đọc ảnh bằng AI",
 };
-type Permission = keyof typeof permissions;
+export type Permission = keyof typeof permissions;
 const settingsKey = "tinh-ban:lbs-settings:v1";
 function settings() {
   return z
@@ -76,19 +90,4 @@ export function saveConsent(flag: Permission, value: boolean) {
   data.consent = { ...data.consent, [flag]: value };
   localStorage.setItem(settingsKey, JSON.stringify(data));
   return data.consent;
-}
-export function allowed(flag: Permission) {
-  try {
-    if (consentFlags()[flag]) return true;
-    const remember = flag === "analyze_photo_with_ai";
-    const message = remember
-      ? "Đồng ý gửi ảnh đã chọn cho AI khi bấm đọc ảnh? Có thể thu hồi trong Hồ sơ của tôi."
-      : "Đồng ý cho lần này? " + permissions[flag] + ".";
-    if (!confirm(message)) return false;
-    if (remember) saveConsent(flag, true);
-    return true;
-  } catch {
-    alert("Chưa đọc được quyền trên trình duyệt.");
-    return false;
-  }
 }

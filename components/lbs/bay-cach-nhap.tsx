@@ -11,7 +11,12 @@ import {
   SwitchCamera,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
-import { allowed } from "@/lib/lbs/vault";
+import { useConfirmation } from "./confirmation";
+import { Button } from "../ui/button";
+import { FormSelect } from "../ui/form-select";
+import { SelectItem } from "../ui/select";
+import { Textarea } from "../ui/textarea";
+import { FieldError } from "../ui/field-error";
 import { recognizeText } from "@/lib/lbs/ocr";
 import { analyze, bridge } from "@/lib/lbs/ai-bridge";
 
@@ -37,11 +42,14 @@ type Props = {
   label?: string;
   purpose?: "birth" | "trait" | "text";
   codes?: string[];
+  suggestions?: string[];
   onPhoto?: (src: string) => void;
   initial?: string;
+  disabled?: boolean;
 };
 export function QuickInput({
   onText,
+  disabled,
   label = "Nhập nhanh",
   purpose = "text",
   codes = [],
@@ -51,10 +59,16 @@ export function QuickInput({
   const [open, show] = useState(false);
   return (
     <Dialog open={open} onOpenChange={show}>
-      <button type="button" className="quick-entry" onClick={() => show(true)}>
+      <Button
+        variant="secondary"
+        type="button"
+        className="quick-entry"
+        disabled={disabled}
+        onClick={() => show(true)}
+      >
         <Plus size={16} />
         {label}
-      </button>
+      </Button>
       {open && (
         <Editor
           {...{ label, onText, purpose, codes, onPhoto, initial }}
@@ -95,8 +109,10 @@ function Composer({
   codes = [],
   onPhoto,
   initial,
+  suggestions,
   close,
 }: Props & { close: () => void }) {
+  const { allowed, dialog } = useConfirmation();
   const [draft, write] = useState(initial || "");
   const [image, preview] = useState("");
   const [error, report] = useState("");
@@ -263,7 +279,7 @@ function Composer({
       report("Chưa kết nối AI. Hãy điền tay hoặc dùng tệp chữ.");
       return;
     }
-    if (!allowed("analyze_photo_with_ai")) return;
+    if (!(await allowed("analyze_photo_with_ai"))) return;
     wait(true);
     try {
       const text = await analyze(image, purpose, codes);
@@ -276,6 +292,7 @@ function Composer({
   }
   return (
     <div className="lbs-compose">
+      {dialog}
       <input
         hidden
         type="file"
@@ -288,7 +305,8 @@ function Composer({
       />
       <div className="lbs-ways">
         {ways.map(([name, Icon], i) => (
-          <button
+          <Button
+            variant="secondary"
             type="button"
             disabled={busy}
             key={name}
@@ -296,7 +314,7 @@ function Composer({
           >
             <Icon size={17} />
             {listening && i === 1 ? "Dừng nghe" : name}
-          </button>
+          </Button>
         ))}
       </div>
       {(camera || video) && (
@@ -310,43 +328,77 @@ function Composer({
             playsInline
             controls={!!video}
           />
-          <button type="button" onClick={frame}>
+          <Button variant="secondary" type="button" onClick={frame}>
             Lấy khung hình
-          </button>
+          </Button>
         </>
       )}
       {image && (
         <>
           <img alt="Ảnh vừa chọn" src={image} />
           {purpose !== "trait" && (
-            <button type="button" disabled={busy} onClick={readLocally}>
+            <Button
+              variant="secondary"
+              type="button"
+              disabled={busy}
+              onClick={readLocally}
+            >
               {busy ? "Đang đọc…" : "Đọc chữ trên máy"}
-            </button>
+            </Button>
           )}
           {bridge() && (
-            <button type="button" disabled={busy} onClick={send}>
+            <Button
+              variant="secondary"
+              type="button"
+              disabled={busy}
+              onClick={send}
+            >
               {busy ? "Đang đọc…" : "Đọc ảnh bằng AI"}
-            </button>
+            </Button>
           )}
         </>
       )}
-      <textarea
+      {suggestions && (
+        <FormSelect
+          aria-label="Chọn nơi sinh"
+          placeholder="Chọn thành phố"
+          value={suggestions.includes(draft) ? draft : ""}
+          onValueChange={write}
+        >
+          {suggestions.map((city) => (
+            <SelectItem key={city} value={city}>
+              {city}
+            </SelectItem>
+          ))}
+        </FormSelect>
+      )}
+      <Textarea
         aria-label="Nội dung nhập"
         ref={field}
         value={draft}
-        onChange={(e) => write(e.target.value)}
+        onChange={(e) => {
+          report("");
+          write(e.target.value);
+        }}
         placeholder={
-          purpose === "birth"
-            ? "Tên An, nữ, sinh 15/05/1990 dương lịch lúc 8h30 tại Hà Nội"
-            : "Nhập hoặc dán văn bản…"
+          suggestions
+            ? "Hoặc nhập nơi sinh khác…"
+            : purpose === "birth"
+              ? "Tên An, nữ, sinh 15/05/1990 dương lịch lúc 8h30 tại Hà Nội"
+              : "Nhập hoặc dán văn bản…"
         }
       />
-      {error && <p role="alert">{error}</p>}
+      <FieldError id="composer-error" message={error} />
       <div className="lbs-row">
-        <button type="button" onClick={() => choose(1)} aria-label="Micro">
+        <Button
+          variant="secondary"
+          type="button"
+          onClick={() => choose(1)}
+          aria-label="Micro"
+        >
           <Mic size={18} />
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="primary"
           disabled={busy || (!draft.trim() && !(image && onPhoto))}
@@ -357,7 +409,7 @@ function Composer({
           }}
         >
           Xong
-        </button>
+        </Button>
       </div>
     </div>
   );

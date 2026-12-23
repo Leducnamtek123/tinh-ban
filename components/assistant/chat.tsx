@@ -1,4 +1,5 @@
 "use client";
+import { Textarea } from "../ui/textarea";
 import { privateText } from "@/lib/lbs/ai-bridge";
 import { QuickInput } from "../lbs/bay-cach-nhap";
 import { useEffect, useRef, useState } from "react";
@@ -261,7 +262,7 @@ export function ChartChat({
         <label className="sr-only" htmlFor="chat-question">
           Câu hỏi cho trợ lý
         </label>
-        <textarea
+        <Textarea
           id="chat-question"
           ref={input}
           value={draft}

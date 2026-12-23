@@ -1,5 +1,11 @@
 "use client";
-import { useState } from "react";
+import { FormSelect } from "../ui/form-select";
+import { SelectItem } from "../ui/select";
+import { Button } from "../ui/button";
+import { Textarea } from "../ui/textarea";
+import { FieldError } from "../ui/field-error";
+import { useConfirmation } from "./confirmation";
+import { useState, useRef } from "react";
 import { systems } from "@/lib/lbs/systems";
 import { cleanText, type Documents } from "@/lib/lbs/vault";
 import { QuickInput, useExpandedField } from "./bay-cach-nhap";
@@ -16,22 +22,30 @@ export function Library({
   const expanded = useExpandedField();
   const [shared, change] = useState(false);
   const [scope, setScope] = useState("all");
-  const [draft, write] = useState("");
+  const { ask, dialog } = useConfirmation();
+  const field = useRef<HTMLTextAreaElement>(null);
+  const [draft, setDraft] = useState("");
   const [error, report] = useState("");
+  function write(value: string) {
+    setDraft(value);
+    report("");
+  }
   const options = [["all", "Mọi cách xem"], ...systems, ["traits", "Bẩm sinh"]];
   const editable = admin || !shared;
   return (
     <section className="lbs-card lbs-knowledge">
+      {dialog}
       <h1>Thư viện kiến thức</h1>
       <div className="lbs-row">
         {["Của tôi", "Thư viện chung"].map((v, i) => (
-          <button
+          <Button
+            variant="secondary"
             key={v}
             aria-pressed={shared === !!i}
             onClick={() => change(!!i)}
           >
             {v}
-          </button>
+          </Button>
         ))}
       </div>
       <p>
@@ -42,22 +56,25 @@ export function Library({
         <>
           <label>
             Áp dụng cho
-            <select
+            <FormSelect
               aria-label="Áp dụng cho"
               value={scope}
-              onChange={(e) => setScope(e.target.value)}
+              onValueChange={(value) => setScope(value)}
             >
               {options.map(([id, v]) => (
-                <option key={id} value={id}>
+                <SelectItem key={id} value={id}>
                   {v}
-                </option>
+                </SelectItem>
               ))}
-            </select>
+            </FormSelect>
           </label>
           {expanded.dialog}
           <label>
             Tài liệu
-            <textarea
+            <Textarea
+              ref={field}
+              aria-invalid={!!error}
+              aria-describedby={error ? "document-error" : undefined}
               onClick={() =>
                 expanded.open({
                   label: "Tài liệu",
@@ -71,9 +88,10 @@ export function Library({
               placeholder="Văn bản hoặc đường dẫn https…"
             />
           </label>
+          <FieldError id="document-error" message={error} />
           <div className="lbs-row">
             <QuickInput initial={draft} onText={write} />
-            <button
+            <Button
               className="primary"
               onClick={() => {
                 try {
@@ -83,17 +101,16 @@ export function Library({
                     update([...docs, { text, active: true, scope, shared }])
                   ) {
                     write("");
-                    report("");
                   }
                 } catch (e) {
+                  field.current?.focus();
                   report(e instanceof Error ? e.message : "Kiểm tra tài liệu.");
                 }
               }}
             >
               Lưu tài liệu
-            </button>
+            </Button>
           </div>
-          {error && <p role="alert">{error}</p>}
         </>
       )}
       {docs.map(
@@ -107,7 +124,8 @@ export function Library({
               <p>{d.text}</p>
               {editable && (
                 <div className="lbs-row">
-                  <button
+                  <Button
+                    variant="secondary"
                     onClick={() =>
                       update(
                         docs.map((v, j) =>
@@ -117,12 +135,25 @@ export function Library({
                     }
                   >
                     {d.active ? "Tắt" : "Bật"}
-                  </button>
-                  <button
-                    onClick={() => update(docs.filter((_, j) => j !== i))}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={async () => {
+                      if (
+                        await ask({
+                          title: "Xóa tài liệu?",
+                          description: d.shared
+                            ? "Tài liệu sẽ bị xóa khỏi thư viện chung trên máy này."
+                            : "Tài liệu sẽ bị xóa khỏi thư viện cá nhân trên máy này.",
+                          action: "Xóa tài liệu",
+                          destructive: true,
+                        })
+                      )
+                        update(docs.filter((_, j) => j !== i));
+                    }}
                   >
                     Xóa
-                  </button>
+                  </Button>
                 </div>
               )}
             </details>

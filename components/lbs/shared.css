@@ -1,5 +1,6 @@
 .quick-entry,
-.lbs-popup button:not([data-slot]) {
+.lbs-popup button:not([data-slot]),
+.lbs-compose button[data-slot="button"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -29,8 +30,8 @@
   padding-right: 30px;
   line-height: 1.5;
 }
-.lbs-popup :is(input, textarea, select),
-.lbs :is(input:not([type="checkbox"]), textarea, select) {
+.lbs-popup :is(input:not([type="file"]), textarea, .form-select),
+.lbs :is(input:not([type="checkbox"], [type="file"]), textarea, .form-select) {
   display: block;
   border: 1px solid var(--input);
   border-radius: 10px;
@@ -61,6 +62,10 @@
   align-items: center;
   gap: 6px;
 }
+.lbs-compose button[data-slot="button"] {
+  white-space: normal;
+  height: auto;
+}
 .lbs-compose textarea {
   flex: 1;
 }
@@ -72,6 +77,7 @@
   max-height: 32dvh;
   object-fit: contain;
 }
+.lbs-popup .lbs-compose button.primary[data-slot],
 .lbs-popup button.primary,
 .lbs button.primary {
   background: var(--primary);
@@ -98,8 +104,9 @@
     height: 96dvh;
     max-height: 96dvh;
   }
-  .lbs-popup :is(input, textarea, select),
-  .lbs :is(input:not([type="checkbox"]), textarea, select) {
+  .lbs-popup :is(input:not([type="file"]), textarea, .form-select),
+  .lbs
+    :is(input:not([type="checkbox"], [type="file"]), textarea, .form-select) {
     font-size: 16px;
   }
   .lbs-popup:has(.lbs-compose) {
@@ -167,5 +174,74 @@
   }
   .board-scroll .board .board-core b {
     font-size: 12px;
+  }
+}
+
+:is(.lbs, .lbs-popup) button.form-select {
+  display: flex;
+  gap: 4px;
+  height: auto;
+  min-height: 36px;
+  text-align: left;
+}
+.form-select [data-slot="select-value"] {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.form-select[data-placeholder] {
+  color: #69756a;
+}
+.form-options[data-slot="select-content"] {
+  max-height: min(22rem, var(--radix-select-content-available-height));
+  max-width: calc(100vw - 16px);
+  background: #fffdf5;
+  color: #132a23;
+  border-color: #c5a978;
+  border-radius: 10px;
+  box-shadow: 0 8px 28px #142b2430;
+}
+.form-options [data-slot="select-item"] {
+  min-height: 36px;
+  cursor: pointer;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.form-options [data-slot="select-item"][data-state="checked"] {
+  font-weight: 600;
+  color: #195442;
+}
+.form-options [data-slot="select-item"][data-highlighted] {
+  background: #e4efe6;
+  color: #143c30;
+}
+.lbs .lbs-fields button.form-select {
+  height: 43px;
+}
+.lbs .lbs-fields :focus-visible[aria-invalid="true"] {
+  outline: 2px solid var(--destructive);
+  outline-offset: 1px;
+}
+.lbs .lbs-fields [aria-invalid="true"],
+.lbs textarea[aria-invalid="true"] {
+  border-color: var(--destructive);
+  box-shadow: 0 0 0 1px var(--destructive);
+}
+.lbs .field-error {
+  margin: 0;
+  line-height: 1.45;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--destructive);
+}
+@media (max-width: 820px) {
+  .lbs .lbs-fields button.form-select {
+    height: 40px;
+    padding-inline: 6px;
+  }
+  .form-options [data-slot="select-item"] {
+    min-height: 42px;
   }
 }

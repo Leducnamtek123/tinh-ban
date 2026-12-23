@@ -1,4 +1,12 @@
 "use client";
+import { FormSelect } from "../ui/form-select";
+import { SelectItem } from "../ui/select";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Checkbox } from "../ui/checkbox";
+import { FieldError } from "../ui/field-error";
+import { PlaceInput } from "./place-input";
+import { quickFields, fieldMessages } from "@/lib/birth-fields";
 import { useState, useEffect } from "react";
 import {
   cities,
@@ -48,7 +56,9 @@ export function Birth360({
   );
   const [time, setTime] = useState(previous?.time || "");
   const [place, setPlace] = useState(previous?.place || "");
-  const [year, setYear] = useState(b?.viewYear || new Date().getFullYear());
+  const [year, setYear] = useState(
+    String(b?.viewYear || new Date().getFullYear()),
+  );
   const [settings, configure] = useState<Profile["calc_options"]>(
     previous?.calc_options || {
       lunar_meridian: "utc7",
@@ -58,7 +68,36 @@ export function Birth360({
   const [note, report] = useState("");
   const [pending, wait] = useState(false);
   const [review, check] = useState<Result>();
+  const [submitted, setSubmitted] = useState(false);
+  const [failure, setFailure] = useState<Record<string, string>>({});
+  const values = {
+    name,
+    date,
+    hour: mode === "exact" ? time : hour,
+    place,
+    viewYear: year,
+  };
+  const parsed = submitted
+    ? quickFields(calendar, mode).safeParse(values)
+    : undefined;
+  const errors = { ...failure, ...fieldMessages(parsed?.error) };
+  function field(key: keyof typeof values) {
+    return {
+      id: "birth-" + key,
+      "aria-invalid": !!errors[key],
+      "aria-describedby": errors[key] ? "birth-error-" + key : undefined,
+    };
+  }
+  function message(key: keyof typeof values) {
+    return <FieldError id={"birth-error-" + key} message={errors[key]} />;
+  }
+  function focus(key: string) {
+    requestAnimationFrame(() =>
+      document.getElementById("birth-" + key)?.focus(),
+    );
+  }
   function fill(text: string) {
+    setFailure({});
     const parsed = extractBirth(text);
     if (parsed.name) setName(parsed.name);
     if (parsed.place) setPlace(parsed.place);
@@ -81,46 +120,56 @@ export function Birth360({
     if (initial) fill(initial);
   }, [initial]);
   async function submit() {
-    const parts = date.trim().split(/[./-]/).map(Number);
-    if (parts.length !== 3 || !parts.every(Number.isInteger)) {
-      report("Nhập ngày sinh theo dạng ngày/tháng/năm.");
+    if (pending) return;
+    setFailure({});
+    report("");
+    setSubmitted(true);
+    const result = quickFields(calendar, mode).safeParse(values);
+    if (!result.success) {
+      focus(String(result.error.issues[0].path[0]));
       return;
     }
-    const [day, month, birthYear] = parts;
+    const validated = result.data;
     wait(true);
     try {
       const profile: Profile = {
         id: previous?.id || crypto.randomUUID(),
         birth: {
-          name: name.trim(),
+          name: validated.name,
           calendar,
           gender,
-          day,
-          month,
-          year: birthYear,
-          viewYear: year,
+          ...validated.date,
+          viewYear: validated.viewYear,
           leap: calendar === "lunar" && leap,
           hour:
             mode === "unknown"
               ? 0
               : mode === "exact"
-                ? doubleHour(time)
-                : Number(hour),
+                ? doubleHour(validated.hour)
+                : Number(validated.hour),
         },
         mode,
-        time: mode === "exact" ? time : "",
-        place: place.trim(),
+        time: mode === "exact" ? validated.hour : "",
+        place: validated.place,
         calc_options: settings,
         note: previous?.note || "",
         favorite: previous?.favorite || false,
       };
       check(await calculate(profile));
     } catch (e) {
-      report(
-        e instanceof Error && e.name !== "ZodError"
-          ? e.message
-          : "Kiểm tra ngày sinh (1900–2099), giờ và năm xem.",
-      );
+      const text = e instanceof Error ? e.message : "";
+      const key = text.startsWith("Năm xem")
+        ? "viewYear"
+        : /^(Ngày |Tháng |Chỉ chọn tháng)/.test(text)
+          ? "date"
+          : "form";
+      setFailure({
+        [key]:
+          key === "form"
+            ? "Chưa lập được lá số. Kiểm tra kết nối và thử lại."
+            : text,
+      });
+      focus(key);
     } finally {
       wait(false);
     }
@@ -132,11 +181,15 @@ export function Birth360({
         <QuickInput
           label="Nhập nhanh thông tin sinh"
           purpose="birth"
+          disabled={pending}
           onText={fill}
         />
       </header>
       {expanded.dialog}
       <form
+        noValidate
+        id="birth-form"
+        tabIndex={-1}
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -148,7 +201,9 @@ export function Birth360({
               <UserRound size={15} />
               Họ và tên
             </span>
-            <input
+            <Input
+              {...field("name")}
+              aria-label="Họ và tên"
               placeholder="Tùy chọn"
               maxLength={80}
               value={name}
@@ -161,28 +216,33 @@ export function Birth360({
               }
               onChange={(e) => setName(e.target.value)}
             />
+            {message("name")}
           </label>
           <label>
             <span>
               <Users size={15} />
               Giới tính
             </span>
-            <select
+            <FormSelect
+              aria-label="Giới tính"
               value={gender}
-              onChange={(e) =>
-                setGender(e.target.value as Profile["birth"]["gender"])
+              onValueChange={(value) =>
+                setGender(value as Profile["birth"]["gender"])
               }
             >
-              <option value="nam">Nam</option>
-              <option value="nu">Nữ</option>
-            </select>
+              <SelectItem value="nam">Nam</SelectItem>
+              <SelectItem value="nu">Nữ</SelectItem>
+            </FormSelect>
           </label>
           <label>
             <span>
               <CalendarDays size={15} />
               Ngày sinh
             </span>
-            <input
+            <Input
+              {...field("date")}
+              aria-label="Ngày sinh"
+              autoComplete="off"
               required
               placeholder="Ngày/tháng/năm"
               value={date}
@@ -190,34 +250,44 @@ export function Birth360({
                 expanded.open({
                   label: "Ngày sinh",
                   initial: date,
-                  onText: (v) =>
-                    setDate(extractBirth(v).date?.slice(1, 4).join("/") || v),
+                  onText: (v) => {
+                    setFailure({});
+                    setDate(extractBirth(v).date?.slice(1, 4).join("/") || v);
+                  },
                 })
               }
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => {
+                setDate(e.target.value);
+                setFailure({});
+              }}
             />
+            {message("date")}
           </label>
           <label>
             <span>
               <Moon size={15} />
               Loại lịch
             </span>
-            <select
+            <FormSelect
+              aria-label="Loại lịch"
               value={calendar}
-              onChange={(e) =>
-                setCalendar(e.target.value as Profile["birth"]["calendar"])
-              }
+              onValueChange={(value) => {
+                setFailure({});
+                setCalendar(value as Profile["birth"]["calendar"]);
+              }}
             >
-              <option value="solar">Dương lịch</option>
-              <option value="lunar">Âm lịch</option>
-            </select>
+              <SelectItem value="solar">Dương lịch</SelectItem>
+              <SelectItem value="lunar">Âm lịch</SelectItem>
+            </FormSelect>
           </label>
           {calendar === "lunar" && (
             <label className="lbs-check">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={leap}
-                onChange={(e) => setLeap(e.target.checked)}
+                onCheckedChange={(v) => {
+                  setFailure({});
+                  setLeap(v === true);
+                }}
               />
               Tháng nhuận
             </label>
@@ -227,14 +297,15 @@ export function Birth360({
               <Clock3 size={15} />
               Cách nhập giờ
             </span>
-            <select
+            <FormSelect
+              aria-label="Cách nhập giờ"
               value={mode}
-              onChange={(e) => setMode(e.target.value as Profile["mode"])}
+              onValueChange={(value) => setMode(value as Profile["mode"])}
             >
-              <option value="branch">Canh giờ</option>
-              <option value="exact">Giờ chính xác</option>
-              <option value="unknown">Chưa biết giờ</option>
-            </select>
+              <SelectItem value="branch">Canh giờ</SelectItem>
+              <SelectItem value="exact">Giờ chính xác</SelectItem>
+              <SelectItem value="unknown">Chưa biết giờ</SelectItem>
+            </FormSelect>
           </label>
           {mode === "unknown" ? (
             <p>Có thể mở {withoutHour} cách xem theo ngày sinh.</p>
@@ -244,12 +315,20 @@ export function Birth360({
                 <Hourglass size={15} />
                 Giờ sinh
               </span>
-              <input
-                type="time"
+              <Input
+                {...field("hour")}
+                aria-label="Giờ sinh"
+                placeholder="HH:mm"
+                inputMode="numeric"
+                autoComplete="off"
                 required
                 value={time}
-                onChange={(e) => setTime(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setTime(value.replace(/^(\d{2})(\d{1,2})$/, "$1:$2"));
+                }}
               />
+              {message("hour")}
             </label>
           ) : (
             <label>
@@ -257,18 +336,21 @@ export function Birth360({
                 <Hourglass size={15} />
                 Giờ sinh
               </span>
-              <select
-                required
+              <FormSelect
+                {...field("hour")}
+                aria-required="true"
+                placeholder="Chọn canh giờ"
+                aria-label="Giờ sinh"
                 value={hour}
-                onChange={(e) => setHour(e.target.value)}
+                onValueChange={(value) => setHour(value)}
               >
-                <option value="">Chọn canh giờ</option>
                 {hours.map((h, i) => (
-                  <option key={h} value={i}>
+                  <SelectItem key={h} value={String(i)}>
                     {h}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
+              </FormSelect>
+              {message("hour")}
             </label>
           )}
           <label>
@@ -276,39 +358,41 @@ export function Birth360({
               <MapPin size={15} />
               Nơi sinh · UTC+7
             </span>
-            <input
-              list="places"
+            <PlaceInput
+              {...field("place")}
+              aria-label="Nơi sinh · UTC+7"
+              choose={setPlace}
               maxLength={80}
               placeholder="Tùy chọn"
               value={place}
               onClick={() =>
                 expanded.open({
                   label: "Nơi sinh",
+                  suggestions: Object.keys(cities),
                   initial: place,
                   onText: (v) => setPlace(v.slice(0, 80)),
                 })
               }
-              onChange={(e) => setPlace(e.target.value)}
             />
-            <datalist id="places">
-              {Object.keys(cities).map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </datalist>
+            {message("place")}
           </label>
           <label>
             <span>
               <CalendarRange size={15} />
               Năm xem
             </span>
-            <input
-              type="number"
-              min={1900}
-              max={2199}
+            <Input
+              {...field("viewYear")}
+              aria-label="Năm xem"
+              inputMode="numeric"
               required
-              value={year || ""}
-              onChange={(e) => setYear(Number(e.target.value))}
+              value={year}
+              onChange={(e) => {
+                setYear(e.target.value);
+                setFailure({});
+              }}
             />
+            {message("viewYear")}
           </label>
           <details className="lbs-options">
             <summary>
@@ -317,19 +401,26 @@ export function Birth360({
               <ChevronDown size={17} />
             </summary>
             <div>
-              <Options settings={settings} change={configure} />
+              <Options
+                settings={settings}
+                change={(v) => {
+                  setFailure({});
+                  configure(v);
+                }}
+              />
             </div>
           </details>
         </fieldset>
+        <FieldError id="birth-form-error" message={errors.form} />
         {note && <p role="status">{note}</p>}
-        <button className="primary" disabled={pending}>
+        <Button type="submit" className="primary" disabled={pending}>
           {pending
             ? "Đang tính…"
             : mode === "unknown"
               ? "Xem theo ngày sinh"
               : "Lập lá số"}
           <ArrowRight size={18} />
-        </button>
+        </Button>
       </form>
       <Dialog
         open={!!review}
@@ -361,10 +452,12 @@ export function Birth360({
               </p>
               <p>{review.difference}</p>
               <div className="lbs-row">
-                <button onClick={() => check(undefined)}>Chỉnh sửa</button>
-                <button className="primary" onClick={() => onRead(review)}>
+                <Button variant="outline" onClick={() => check(undefined)}>
+                  Chỉnh sửa
+                </Button>
+                <Button className="primary" onClick={() => onRead(review)}>
                   Xem kết quả
-                </button>
+                </Button>
               </div>
             </>
           )}
@@ -384,37 +477,41 @@ export function Options({
     <>
       <label>
         Lịch âm
-        <select
+        <FormSelect
+          aria-label="Lịch âm"
           value={settings.lunar_meridian}
-          onChange={(e) =>
+          onValueChange={(value) =>
             change({
               ...settings,
-              lunar_meridian: e.target.value === "utc8" ? "utc8" : "utc7",
+              lunar_meridian: value === "utc8" ? "utc8" : "utc7",
             })
           }
         >
-          <option value="utc7">Việt Nam · UTC+7</option>
-          <option value="utc8">Trung Quốc · UTC+8</option>
-        </select>
+          <SelectItem value="utc7">Việt Nam · UTC+7</SelectItem>
+          <SelectItem value="utc8">Trung Quốc · UTC+8</SelectItem>
+        </FormSelect>
       </label>
       <label>
         Trường phái
-        <select
+        <FormSelect
+          aria-label="Trường phái"
           value={settings.tuvi_school}
-          onChange={(e) =>
+          onValueChange={(value) =>
             change({
               ...settings,
-              tuvi_school: e.target.value as keyof typeof schools,
+              tuvi_school: value as keyof typeof schools,
             })
           }
         >
           {Object.entries(schools).map(([id, title]) => (
-            <option key={id} value={id}>
+            <SelectItem key={id} value={id}>
               {title}
-            </option>
+            </SelectItem>
           ))}
-          <option disabled>Trung Châu · chưa tính</option>
-        </select>
+          <SelectItem value="trung_chau" disabled>
+            Trung Châu · chưa tính
+          </SelectItem>
+        </FormSelect>
       </label>
     </>
   );

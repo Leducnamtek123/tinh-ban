@@ -1,4 +1,6 @@
 "use client";
+import { Button } from "../ui/button";
+import { Textarea } from "../ui/textarea";
 import { useState, useEffect } from "react";
 import type { Result } from "@/lib/lbs/compute";
 import { extractBirth } from "@/lib/lbs/nhap-sinh";
@@ -43,7 +45,7 @@ export function Assistant({
         · {docs.length} tài liệu tham khảo đã bật
       </p>
       {expanded.dialog}
-      <textarea
+      <Textarea
         onClick={() =>
           expanded.open({
             label: "Hỏi trợ lý",
@@ -64,9 +66,11 @@ export function Assistant({
           onText={(v) => write(v.slice(0, 1500))}
         />
         {extractBirth(draft).date ? (
-          <button onClick={() => enter(draft)}>Lập lá số này</button>
+          <Button variant="secondary" onClick={() => enter(draft)}>
+            Lập lá số này
+          </Button>
         ) : (
-          <button
+          <Button
             className="primary"
             disabled={!draft.trim() || busy}
             onClick={async () => {
@@ -79,13 +83,14 @@ export function Assistant({
             }}
           >
             {busy ? "Đang đọc…" : "Hỏi"}
-          </button>
+          </Button>
         )}
       </div>
       {response && (
         <>
           <p role="status">{response}</p>
-          <button
+          <Button
+            variant="secondary"
             onClick={() => {
               speechSynthesis.cancel();
               const voice = new SpeechSynthesisUtterance(response);
@@ -94,7 +99,7 @@ export function Assistant({
             }}
           >
             Đọc to
-          </button>
+          </Button>
         </>
       )}
     </div>

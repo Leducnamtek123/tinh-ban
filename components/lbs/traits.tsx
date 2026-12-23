@@ -1,4 +1,6 @@
 "use client";
+import { FormSelect } from "../ui/form-select";
+import { SelectItem } from "../ui/select";
 import { ScanFace, Hand, Fingerprint, Signature } from "lucide-react";
 import { useState, useRef } from "react";
 import { TraitGuide } from "./trait-guide";
@@ -66,17 +68,17 @@ export function Traits({
   return (
     <section className="lbs-card">
       <h1>Tự soi bẩm sinh</h1>
-      <select
+      <FormSelect
         aria-label="Phần tự soi"
         value={index}
-        onChange={(e) => change(+e.target.value)}
+        onValueChange={(value) => change(+value)}
       >
         {traits.map((v, i) => (
-          <option key={v} value={i}>
+          <SelectItem key={v} value={String(i)}>
             {v}
-          </option>
+          </SelectItem>
         ))}
-      </select>
+      </FormSelect>
       <p>
         {
           [
@@ -114,16 +116,20 @@ export function Traits({
                   draw((old) => ({ ...old, [key]: "" }));
                 }}
               />
-              <select
+              <FormSelect
                 aria-label={key}
-                value={data[key] || ""}
-                onChange={(e) => update(key, e.target.value)}
+                value={data[key] || "unset"}
+                onValueChange={(value) =>
+                  update(key, value === "unset" ? "" : value)
+                }
               >
-                <option value="">Chọn đặc điểm</option>
+                <SelectItem value="unset">Chưa chọn</SelectItem>
                 {choices[index].map((v) => (
-                  <option key={v}>{v}</option>
+                  <SelectItem key={v} value={v}>
+                    {v}
+                  </SelectItem>
                 ))}
-              </select>
+              </FormSelect>
               {index === 3 &&
                 Object.entries({
                   Dòng: ["Đi lên", "Đi ngang", "Đi xuống"],
@@ -131,17 +137,21 @@ export function Traits({
                 }).map(([label, options]) => {
                   const id = key + " · " + label;
                   return (
-                    <select
+                    <FormSelect
                       key={id}
                       aria-label={id}
-                      value={data[id] || ""}
-                      onChange={(e) => update(id, e.target.value)}
+                      value={data[id] || "unset"}
+                      onValueChange={(value) =>
+                        update(id, value === "unset" ? "" : value)
+                      }
                     >
-                      <option value="">{label} chưa tính</option>
+                      <SelectItem value="unset">{label} chưa tính</SelectItem>
                       {options.map((option) => (
-                        <option key={option}>{option}</option>
+                        <SelectItem key={option} value={option}>
+                          {option}
+                        </SelectItem>
                       ))}
-                    </select>
+                    </FormSelect>
                   );
                 })}
               {selected >= 0 && (

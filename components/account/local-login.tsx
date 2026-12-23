@@ -1,11 +1,45 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import { z } from "zod";
 import { Eye, EyeOff } from "lucide-react";
 import { Label } from "../ui/label";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { FieldError } from "../ui/field-error";
 
+function accountFields(register: boolean) {
+  return z.object({
+    name: z
+      .string()
+      .trim()
+      .normalize()
+      .refine(
+        (value) => [...value].length <= 80,
+        "Tên hiển thị tối đa 80 ký tự.",
+      ),
+    email: z
+      .string()
+      .trim()
+      .max(254, "Email tối đa 254 ký tự.")
+      .pipe(
+        z.email({
+          pattern: z.regexes.html5Email,
+          error: "Nhập địa chỉ email hợp lệ.",
+        }),
+      ),
+    password: z
+      .string()
+      .min(1, "Nhập mật khẩu Tinh Bàn của bạn.")
+      .refine(
+        (value) => !register || [...value].length >= 10,
+        "Dùng mật khẩu từ 10 ký tự.",
+      )
+      .refine(
+        (value) => new TextEncoder().encode(value).length <= 512,
+        "Mật khẩu tối đa 512 byte.",
+      ),
+  });
+}
 export function LocalLogin({
   register,
   setRegister,
@@ -16,7 +50,7 @@ export function LocalLogin({
   signedIn: (u: { name: string; email: string }) => void;
 }) {
   const [show, setShow] = useState(false),
-    [invalid, setInvalid] = useState(""),
+    [invalid, setInvalid] = useState<Record<string, string>>({}),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -24,28 +58,24 @@ export function LocalLogin({
     if (busy) return;
     const form = e.currentTarget,
       fields = new FormData(form);
-    const email = String(fields.get("email") ?? "").trim(),
-      password = String(fields.get("password") ?? "");
-    if (
-      !email ||
-      !(form.elements.namedItem("email") as HTMLInputElement).validity.valid
-    ) {
-      setInvalid("email");
-      setError("Nhập địa chỉ email hợp lệ.");
-      form.querySelector<HTMLInputElement>("[name=email]")?.focus();
+    const parsed = accountFields(register).safeParse({
+      name: fields.get("name") ?? "",
+      email: fields.get("email") ?? "",
+      password: fields.get("password") ?? "",
+    });
+    if (!parsed.success) {
+      const messages: Record<string, string> = {};
+      for (const issue of parsed.error.issues)
+        messages[String(issue.path[0])] ??= issue.message;
+      setInvalid(messages);
+      form
+        .querySelector<HTMLInputElement>(
+          "[name=" + Object.keys(messages)[0] + "]",
+        )
+        ?.focus();
       return;
     }
-    if (!password || (register && [...password].length < 10)) {
-      setInvalid("password");
-      setError(
-        register
-          ? "Dùng mật khẩu từ 10 ký tự."
-          : "Nhập mật khẩu Tinh Bàn của bạn.",
-      );
-      form.querySelector<HTMLInputElement>("[name=password]")?.focus();
-      return;
-    }
-    setInvalid("");
+    setInvalid({});
     setBusy(true);
     setError("");
     try {
@@ -54,13 +84,7 @@ export function LocalLogin({
         {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            email,
-            password,
-            name: String(fields.get("name") ?? "")
-              .trim()
-              .normalize("NFC"),
-          }),
+          body: JSON.stringify(parsed.data),
           signal: AbortSignal.timeout(10000),
         },
       );
@@ -80,8 +104,10 @@ export function LocalLogin({
     <form
       noValidate
       aria-busy={busy}
-      onChange={() => {
-        setInvalid("");
+      onChange={(e) => {
+        if (!(e.target instanceof HTMLInputElement)) return;
+        const key = e.target.name;
+        setInvalid((current) => ({ ...current, [key]: "" }));
         setError("");
       }}
       onSubmit={submit}
@@ -92,18 +118,21 @@ export function LocalLogin({
           <Label htmlFor="account-name">Tên hiển thị (tùy chọn)</Label>
           <Input
             id="account-name"
+            aria-invalid={!!invalid.name}
+            aria-describedby={invalid.name ? "name-error" : undefined}
             name="name"
             autoComplete="nickname"
             maxLength={80}
           />
+          <FieldError id="name-error" message={invalid.name} />
         </div>
       )}
       <div>
         <Label htmlFor="account-email">Email</Label>
         <Input
           id="account-email"
-          aria-invalid={invalid === "email"}
-          aria-describedby={invalid === "email" ? "account-error" : undefined}
+          aria-invalid={!!invalid.email}
+          aria-describedby={!!invalid.email ? "email-error" : undefined}
           name="email"
           type="email"
           required
@@ -111,6 +140,7 @@ export function LocalLogin({
           placeholder="ban@example.com"
           maxLength={254}
         />
+        <FieldError id="email-error" message={invalid.email} />
       </div>
       <div>
         <Label htmlFor="account-password">Mật khẩu Tinh Bàn</Label>
@@ -120,12 +150,12 @@ export function LocalLogin({
             id="account-password"
             name="password"
             type={show ? "text" : "password"}
-            aria-invalid={invalid === "password"}
+            aria-invalid={!!invalid.password}
             required
             autoComplete={register ? "new-password" : "current-password"}
             aria-describedby={
-              invalid === "password"
-                ? "account-error"
+              !!invalid.password
+                ? "password-error"
                 : register
                   ? "password-note"
                   : undefined
@@ -141,7 +171,10 @@ export function LocalLogin({
             {show ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
         </div>
-        {register && <small id="password-note">Từ 10 ký tự.</small>}
+        <FieldError id="password-error" message={invalid.password} />
+        {register && !invalid.password && (
+          <small id="password-note">Từ 10 ký tự.</small>
+        )}
       </div>
       <FieldError id="account-error" message={error} />
       <Button disabled={busy} type="submit">
@@ -157,7 +190,7 @@ export function LocalLogin({
         className="account-mode"
         onClick={() => {
           setError("");
-          setInvalid("");
+          setInvalid({});
           setShow(false);
           setRegister(!register);
         }}

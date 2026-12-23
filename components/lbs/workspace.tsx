@@ -1,4 +1,8 @@
 "use client";
+import { useConfirmation } from "./confirmation";
+import { Input } from "../ui/input";
+import { FormSelect } from "../ui/form-select";
+import { SelectItem, SelectGroup, SelectLabel } from "../ui/select";
 import { useEffect, useState, useRef } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -42,7 +46,6 @@ import { plain } from "@/lib/lbs/nhap-sinh";
 import {
   key,
   knowledgeKey,
-  allowed,
   download,
   vaultSchema,
   documents,
@@ -98,7 +101,9 @@ const groups = ["Tất cả", ...new Set(shortcuts.map((item) => item.group))];
 let current: Result | undefined;
 let comparison: Result[] = [];
 let administrator = false;
+
 function Workspace() {
+  const { allowed, dialog } = useConfirmation();
   const device = useDeviceLock();
   const path = usePathname();
   const router = useRouter();
@@ -244,9 +249,11 @@ function Workspace() {
     chooseCategory(groups[0]);
     notify("");
   }, [path, query]);
+  // An asynchronous import must not overwrite edits made while reading the file.
+  const vaultSnapshot = loaded.current.vault;
   function update(next: Vault) {
     try {
-      if (localStorage.getItem(key) !== loaded.current.vault) {
+      if (localStorage.getItem(key) !== vaultSnapshot) {
         report("Kho đã thay đổi. Tải lại trang trước khi ghi.");
         return false;
       }
@@ -276,8 +283,8 @@ function Workspace() {
       return false;
     }
   }
-  function exportProfile() {
-    if (!result || !allowed("export_vault")) return;
+  async function exportProfile() {
+    if (!result || !(await allowed("export_vault"))) return;
     const layer_1_baseline = Object.fromEntries(
       systems.map(([id, , , needsHour]) => {
         if (needsHour && !result.chart)
@@ -315,8 +322,8 @@ function Workspace() {
       "ho-so.lbs",
     );
   }
-  function save() {
-    if (!result || !allowed("store_profiles")) return;
+  async function save() {
+    if (!result || !(await allowed("store_profiles"))) return;
     const profile = result.profile;
     const old = vault.profiles.find((v) => v.id === profile.id);
     const saved = {
@@ -428,6 +435,7 @@ function Workspace() {
   );
   return (
     <div className="lbs">
+      {dialog}
       <header className="lbs-top">
         <Link className="lbs-brand" href="/">
           <ArmillaryMark size={29} />
@@ -550,39 +558,41 @@ function Workspace() {
                       {assistant}
                     </details>
                     <div className="lbs-picker">
-                      <select
+                      <FormSelect
                         aria-label="Cách xem"
                         value={system[0]}
-                        onChange={(e) =>
+                        onValueChange={(value) =>
                           navigateTo(
-                            e.target.value.startsWith("/")
-                              ? e.target.value
-                              : "/ho-so?xem=" + e.target.value,
+                            value.startsWith("/")
+                              ? value
+                              : "/ho-so?xem=" + value,
                           )
                         }
                       >
                         {["Tử Vi", "Phương Đông", "Phương Tây"].map((group) => (
-                          <optgroup key={group} label={group}>
+                          <SelectGroup key={group}>
+                            <SelectLabel>{group}</SelectLabel>
                             {systems
                               .filter((s) => s[2] === group)
                               .map(([id, name]) => (
-                                <option key={id} value={id}>
+                                <SelectItem key={id} value={id}>
                                   {name}
-                                </option>
+                                </SelectItem>
                               ))}
-                          </optgroup>
+                          </SelectGroup>
                         ))}
-                        <optgroup label="Bẩm sinh">
+                        <SelectGroup>
+                          <SelectLabel>Bẩm sinh</SelectLabel>
                           {traits.map((t) => (
-                            <option
+                            <SelectItem
                               key={t}
                               value={"/tu-soi?phan=" + encodeURIComponent(t)}
                             >
                               {t}
-                            </option>
+                            </SelectItem>
                           ))}
-                        </optgroup>
-                      </select>
+                        </SelectGroup>
+                      </FormSelect>
                       <span>{total} cách xem</span>
                     </div>
                     <Link href="/kien-thuc" className="lbs-library">
@@ -643,8 +653,8 @@ function Workspace() {
                     true,
                   )
                 }
-                save={(features) => {
-                  if (allowed("store_innate_traits"))
+                save={async (features) => {
+                  if (await allowed("store_innate_traits"))
                     update({
                       ...vault,
                       innate_traits: { storage: "text_choices_only", features },
@@ -660,16 +670,17 @@ function Workspace() {
                 <h1>Tài khoản demo</h1>
                 <label>
                   Vai trò
-                  <select
+                  <FormSelect
+                    aria-label="Vai trò"
                     value={admin ? "admin" : "user"}
-                    onChange={(e) => {
-                      administrator = e.target.value === "admin";
+                    onValueChange={(value) => {
+                      administrator = value === "admin";
                       role(administrator);
                     }}
                   >
-                    <option value="user">Thành viên</option>
-                    <option value="admin">Quản trị</option>
-                  </select>
+                    <SelectItem value="user">Thành viên</SelectItem>
+                    <SelectItem value="admin">Quản trị</SelectItem>
+                  </FormSelect>
                 </label>
                 <LockSettings />
                 <Link href="/ca-nhan">
@@ -788,7 +799,7 @@ function Workspace() {
             )
           ) : (
             <>
-              <input
+              <Input
                 aria-label="Tìm tính năng"
                 placeholder="Tìm tính năng…"
                 value={search}

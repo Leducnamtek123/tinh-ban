@@ -1,4 +1,6 @@
 "use client";
+import { FormSelect } from "../ui/form-select";
+import { SelectItem } from "../ui/select";
 import { useState, useEffect, useRef } from "react";
 import { elements, dignity } from "@/lib/lbs/stars";
 import { Board } from "../board";
@@ -48,7 +50,13 @@ function Book({
   }
   useEffect(() => {
     function keys(e: KeyboardEvent) {
-      if (e.target instanceof HTMLSelectElement) return;
+      if (
+        e.target instanceof Element &&
+        e.target.closest(
+          '[role="combobox"],[role="listbox"],[role="alertdialog"]',
+        )
+      )
+        return;
       if (e.key === "ArrowRight") move(1);
       if (e.key === "ArrowLeft") move(-1);
     }
@@ -133,17 +141,17 @@ function Book({
           >
             ‹
           </button>
-          <select
+          <FormSelect
             aria-label="Mục lục"
             value={index}
-            onChange={(e) => turn(Number(e.target.value))}
+            onValueChange={(value) => turn(Number(value))}
           >
             {pages.map((p, i) => (
-              <option value={i} key={i}>
+              <SelectItem value={String(i)} key={i}>
                 {i + 1}. {p.title}
-              </option>
+              </SelectItem>
             ))}
-          </select>
+          </FormSelect>
           <button
             aria-label="Trang sau"
             disabled={index === pages.length - 1}
@@ -194,7 +202,10 @@ export function TuVi({
         e.altKey ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
-        e.target instanceof HTMLSelectElement ||
+        (e.target instanceof Element &&
+          e.target.closest(
+            '[role="combobox"],[role="listbox"],[role="alertdialog"]',
+          )) ||
         document.querySelector('[role="dialog"]')
       )
         return;
@@ -245,9 +256,9 @@ export function TuVi({
         >
           <ChevronLeft size={16} />
         </button>
-        <select
+        <FormSelect
           aria-label="Năm xem vận hạn"
-          onChange={(e) => year(+e.target.value)}
+          onValueChange={(value) => year(+value)}
           value={chart.viewYear}
         >
           {Array.from(
@@ -256,11 +267,11 @@ export function TuVi({
           )
             .reverse()
             .map((y) => (
-              <option value={y} key={y}>
+              <SelectItem value={String(y)} key={y}>
                 {y} · {stems[(y + 6) % 10]} {branches[(y + 8) % 12]}
-              </option>
+              </SelectItem>
             ))}
-        </select>
+        </FormSelect>
         <button
           aria-label="Năm sau"
           onClick={() => year(chart.viewYear + 1)}
@@ -358,15 +369,17 @@ export function TuVi({
             <Lines lines={overview(chart)} />
           ) : (
             <>
-              <select
+              <FormSelect
                 aria-label="Cung cần đọc"
                 value={selected}
-                onChange={(e) => pick(e.target.value)}
+                onValueChange={(value) => pick(value)}
               >
                 {chart.houses.map((h) => (
-                  <option key={h.title}>{h.title}</option>
+                  <SelectItem key={h.title} value={h.title}>
+                    {h.title}
+                  </SelectItem>
                 ))}
-              </select>
+              </FormSelect>
               <h2>
                 {house.title} · {house.stemBranch}
               </h2>
@@ -409,16 +422,17 @@ export function TuVi({
         <>
           <label>
             Chuyên đề năm {chart.viewYear}
-            <select
+            <FormSelect
+              aria-label="Chuyên đề"
               value={annualTopic}
-              onChange={(e) => chooseAnnual(+e.target.value)}
+              onValueChange={(value) => chooseAnnual(+value)}
             >
               {annualTopics.map(([title], i) => (
-                <option key={title} value={i}>
+                <SelectItem key={title} value={String(i)}>
                   {title}
-                </option>
+                </SelectItem>
               ))}
-            </select>
+            </FormSelect>
           </label>
           <Lines lines={annualReading(result, annualTopic)} />
           <h3>Luận theo chủ đề</h3>
@@ -468,16 +482,16 @@ export function TopicChooser({
   choose: (v: number) => void;
 }) {
   return (
-    <select
+    <FormSelect
       aria-label="Chủ đề"
       value={value}
-      onChange={(e) => choose(+e.target.value)}
+      onValueChange={(value) => choose(+value)}
     >
       {topics.map(([title], i) => (
-        <option value={i} key={title}>
+        <SelectItem value={String(i)} key={title}>
           {title}
-        </option>
+        </SelectItem>
       ))}
-    </select>
+    </FormSelect>
   );
 }

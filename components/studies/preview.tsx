@@ -1,4 +1,6 @@
 "use client";
+import { FormSelect } from "../ui/form-select";
+import { SelectItem } from "../ui/select";
 import { useEffect, useRef, useState } from "react";
 import { Box } from "lucide-react";
 import type { Study } from "./catalog";
@@ -62,15 +64,15 @@ export function Preview({ study }: { study: Study }) {
             {study.code === "T1" && (
               <label>
                 Góc máy{" "}
-                <select
+                <FormSelect
                   aria-label="Góc máy thiên cầu"
                   value={shot}
-                  onChange={(e) => setShot(Number(e.target.value))}
+                  onValueChange={(value) => setShot(Number(value))}
                 >
-                  <option value={0}>Toàn cảnh</option>
-                  <option value={1}>Nhìn từ trên</option>
-                  <option value={2}>Cận vành đồng</option>
-                </select>
+                  <SelectItem value={String(0)}>Toàn cảnh</SelectItem>
+                  <SelectItem value={String(1)}>Nhìn từ trên</SelectItem>
+                  <SelectItem value={String(2)}>Cận vành đồng</SelectItem>
+                </FormSelect>
               </label>
             )}
             <Button onClick={() => setMode("model")}>

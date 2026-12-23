@@ -1,6 +1,10 @@
 "use client";
+import { useConfirmation } from "./confirmation";
+import { Checkbox } from "../ui/checkbox";
+import { FieldError } from "../ui/field-error";
+import { Button } from "../ui/button";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { formatDate } from "@/lib/types";
 import { total, topics, type Profile } from "@/lib/lbs/systems";
 import {
@@ -11,7 +15,6 @@ import {
   permissions,
   consentFlags,
   saveConsent,
-  allowed,
 } from "@/lib/lbs/vault";
 import { calculate, type Result } from "@/lib/lbs/compute";
 import { relationText } from "@/lib/lbs/interpretation";
@@ -36,12 +39,11 @@ export function ConsentSettings() {
       {(Object.keys(permissions) as (keyof typeof permissions)[]).map(
         (flag) => (
           <label key={flag} className="lbs-check">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={!!flags[flag]}
-              onChange={(e) => {
+              onCheckedChange={(checked) => {
                 try {
-                  setFlags(saveConsent(flag, e.target.checked));
+                  setFlags(saveConsent(flag, checked === true));
                   report("");
                 } catch {
                   report("Chưa lưu được thay đổi.");
@@ -52,7 +54,7 @@ export function ConsentSettings() {
           </label>
         ),
       )}
-      {error && <p role="alert">{error}</p>}
+      <FieldError id="consent-error" message={error} />
     </section>
   );
 }
@@ -67,32 +69,46 @@ export function Profiles({
   load: (p: Profile) => void;
   compare: (p: Profile[]) => void;
 }) {
+  const { ask, allowed, dialog } = useConfirmation();
   const [ids, select] = useState<string[]>([]);
   const [error, report] = useState("");
   const profiles = vault.profiles;
-  function patch(id: string, newValues: Partial<Profile>) {
-    if (!allowed("store_profiles")) return;
+  const picker = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+  async function patch(id: string, newValues: Partial<Profile>) {
+    if (!(await allowed("store_profiles"))) return;
     update({
       ...vault,
       profiles: profiles.map((p) => (p.id === id ? { ...p, ...newValues } : p)),
     });
   }
   async function read(file: File) {
+    if (importing) return;
+    if (file.size > 2000000) {
+      report("Chọn tệp kho có dung lượng tối đa 2 MB.");
+      return;
+    }
+    setImporting(true);
     try {
-      if (file.size > 2000000) throw Error();
       const input = JSON.parse(await file.text());
       const data = vaultSchema.parse(input);
       const single = input.kind === "profile";
       if (single && (data.profiles.length !== 1 || data.innate_traits))
         throw Error();
       for (const profile of data.profiles) await calculate(profile);
-      if (data.profiles.length && !allowed("store_profiles")) return;
-      if (data.innate_traits && !allowed("store_innate_traits")) return;
+      if (data.profiles.length && !(await allowed("store_profiles"))) return;
+      if (data.innate_traits && !(await allowed("store_innate_traits"))) return;
       if (single) {
         const [p] = data.profiles;
         if (
           profiles.some((v) => v.id === p.id) &&
-          !confirm("Thay hồ sơ trùng mã trên máy?")
+          !(await ask({
+            title: "Ghi đè hồ sơ?",
+            description:
+              "Hồ sơ trong tệp sẽ thay thế thông tin và ghi chú của hồ sơ trùng mã trên máy.",
+            action: "Ghi đè",
+            destructive: true,
+          }))
         )
           return;
         if (
@@ -105,19 +121,28 @@ export function Profiles({
         return;
       }
       if (
-        confirm("Thay kho trên máy bằng kho đã kiểm tra?") &&
+        (await ask({
+          title: "Thay toàn bộ kho?",
+          description:
+            "Tệp đã chọn sẽ thay thế tất cả hồ sơ, ghi chú và lựa chọn bẩm sinh trên máy. Bạn không thể hoàn tác.",
+          action: "Thay kho",
+          destructive: true,
+        })) &&
         update({ ...data, vault_version: "1.5.0" })
       ) {
         select([]);
         report("");
       }
     } catch {
-      report("Tệp kho không hợp lệ hoặc quá lớn.");
+      report("Chưa đọc được kho. Chọn tệp .lbs hoặc JSON hợp lệ của Tinh Bàn.");
+    } finally {
+      setImporting(false);
     }
   }
   const selected = profiles.filter((p) => ids.includes(p.id));
   return (
     <section className="lbs-card lbs-profiles">
+      {dialog}
       <h2>Hồ sơ của tôi</h2>
       {profiles.length ? (
         <p>Chạm ô vuông cạnh tên để chọn, tối đa 3 người.</p>
@@ -134,13 +159,12 @@ export function Profiles({
         .map((p) => (
           <div key={p.id} className="lbs-person">
             <label className="lbs-check">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={ids.includes(p.id)}
                 disabled={selected.length >= 3 && !ids.includes(p.id)}
-                onChange={(e) =>
+                onCheckedChange={(checked) =>
                   select(
-                    e.target.checked
+                    checked === true
                       ? [...ids, p.id]
                       : ids.filter((id) => id !== p.id),
                   )
@@ -165,12 +189,21 @@ export function Profiles({
                     onText={(v) => patch(p.id, { note: v.slice(0, 2000) })}
                   />
                   <button
-                    onClick={() => {
-                      if (confirm("Xóa hồ sơ này trên máy?"))
+                    onClick={async () => {
+                      if (
+                        (await ask({
+                          title: "Xóa hồ sơ này?",
+                          description:
+                            "Hồ sơ và ghi chú đi kèm sẽ bị xóa khỏi trình duyệt này. Bạn không thể hoàn tác.",
+                          action: "Xóa hồ sơ",
+                          destructive: true,
+                        })) &&
                         update({
                           ...vault,
                           profiles: profiles.filter((v) => v.id !== p.id),
-                        });
+                        })
+                      )
+                        select(ids.filter((id) => id !== p.id));
                     }}
                   >
                     Xóa hồ sơ
@@ -196,38 +229,63 @@ export function Profiles({
           Kho gồm thông tin sinh, ghi chú và các lựa chọn đã lưu. Tệp tải xuống
           là JSON đọc được.
         </p>
-        <button
-          onClick={() => {
-            if (allowed("export_vault"))
-              download(JSON.stringify(vault), "tinh-ban.lbs");
-          }}
-        >
-          Tải kho
-        </button>
-        <label>
-          Nhập kho
+        <div className="lbs-row">
+          <Button
+            variant="outline"
+            onClick={async () => {
+              if (await allowed("export_vault"))
+                download(JSON.stringify(vault), "tinh-ban.lbs");
+            }}
+          >
+            Tải kho
+          </Button>
+          <Button
+            variant="outline"
+            disabled={importing}
+            aria-invalid={!!error}
+            aria-describedby={error ? "import-error" : undefined}
+            onClick={() => picker.current?.click()}
+          >
+            {importing ? "Đang đọc…" : "Nhập kho"}
+          </Button>
           <input
+            hidden
+            ref={picker}
+            aria-label="Nhập kho"
+            aria-invalid={!!error}
+            aria-describedby={error ? "import-error" : undefined}
             type="file"
             accept=".lbs,.json"
             onChange={(e) => {
               const file = e.target.files?.[0];
-              if (file) void read(file);
+              if (file) {
+                report("");
+                void read(file);
+              }
               e.target.value = "";
             }}
           />
-        </label>
-        <button
-          onClick={() => {
-            if (
-              confirm("Xóa tất cả hồ sơ và lựa chọn bẩm sinh trên máy?") &&
-              update(empty)
-            )
-              select([]);
-          }}
-        >
-          Xóa kho
-        </button>
-        {error && <p role="alert">{error}</p>}
+          <Button
+            variant="outline"
+            className="lbs-delete"
+            onClick={async () => {
+              if (
+                (await ask({
+                  title: "Xóa toàn bộ kho?",
+                  description:
+                    "Tất cả hồ sơ, ghi chú và lựa chọn bẩm sinh sẽ bị xóa khỏi trình duyệt này. Bạn không thể hoàn tác.",
+                  action: "Xóa kho",
+                  destructive: true,
+                })) &&
+                update(empty)
+              )
+                select([]);
+            }}
+          >
+            Xóa kho
+          </Button>
+        </div>
+        <FieldError id="import-error" message={error} />
       </details>
     </section>
   );
