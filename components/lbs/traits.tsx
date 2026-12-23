@@ -1,4 +1,5 @@
 "use client";
+import { ScanFace, Hand, Fingerprint, Signature } from "lucide-react";
 import { useState, useRef } from "react";
 import { TraitGuide } from "./trait-guide";
 import { handwriting } from "@/lib/lbs/handwriting";
@@ -58,6 +59,7 @@ export function Traits({
     open("");
   }
   const drawing = useRef(false);
+  const Illustration = [ScanFace, Hand, Fingerprint, Signature][index];
   function update(key: string, value: string) {
     set((old) => ({ ...old, [key]: value }));
   }
@@ -96,7 +98,10 @@ export function Traits({
                 {images[key] ? (
                   <img src={images[key]} alt={key} />
                 ) : (
-                  "Phóng to · Vẽ"
+                  <>
+                    <Illustration size={54} strokeWidth={1.2} />
+                    Phóng to · Vẽ
+                  </>
                 )}
               </button>
               <QuickInput
@@ -155,7 +160,9 @@ export function Traits({
         onText={(v) => update(traits[index], v.slice(0, 1000))}
       />
       <p>{data[traits[index]]}</p>
-      <button onClick={() => save(data)}>Lưu lựa chọn bằng chữ</button>
+      <button className="primary" onClick={() => save(data)}>
+        Lưu lựa chọn bằng chữ
+      </button>
       <Dialog
         open={!!active}
         onOpenChange={(v) => {

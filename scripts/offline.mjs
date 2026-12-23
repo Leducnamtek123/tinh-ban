@@ -11,7 +11,17 @@ const pages = [
   "/luan-giai",
   "/tu-soi",
 ];
-const files = new Set(["/tinh-ban.wasm", "/manifest.webmanifest", "/icon.svg"]);
+const files = new Set([
+  "/tinh-ban.wasm",
+  "/manifest.webmanifest",
+  "/icon.svg",
+  "/journey/observatory.webp",
+  "/journey/observatory-small.webp",
+  "/images/armillary/instrument.webp",
+  "/images/thien-cau.webp",
+  "/images/paper-grain.png",
+  "/fonts/brush/viet-full.woff2",
+]);
 for (const file of await readdir("public/ocr")) files.add("/ocr/" + file);
 for (const page of pages) {
   const html = await readFile(".next/server/app" + page + ".html", "utf8");

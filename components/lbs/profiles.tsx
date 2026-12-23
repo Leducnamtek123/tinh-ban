@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatDate } from "@/lib/types";
 import { total, topics, type Profile } from "@/lib/lbs/systems";
@@ -29,7 +30,7 @@ export function ConsentSettings() {
     }
   }, []);
   return (
-    <section className="lbs-card">
+    <section className="lbs-card lbs-consent">
       <h2>Quyền trên máy này</h2>
       <p>Đánh dấu để ghi nhớ đồng ý. Bỏ dấu để hỏi lại lần sau.</p>
       {(Object.keys(permissions) as (keyof typeof permissions)[]).map(
@@ -116,14 +117,17 @@ export function Profiles({
   }
   const selected = profiles.filter((p) => ids.includes(p.id));
   return (
-    <section className="lbs-card">
+    <section className="lbs-card lbs-profiles">
       <h2>Hồ sơ của tôi</h2>
       {profiles.length ? (
         <p>Chạm ô vuông cạnh tên để chọn, tối đa 3 người.</p>
       ) : (
-        <p>
-          Chọn Lưu hồ sơ sau khi xem kết quả để mở lại trên trình duyệt này.
-        </p>
+        <div className="lbs-empty">
+          <p>
+            Chọn “Lưu hồ sơ” khi xem lá số để mở lại hoặc so sánh trên máy này.
+          </p>
+          <Link href="/ho-so">Lập lá số</Link>
+        </div>
       )}
       {[...profiles]
         .sort((a, b) => Number(b.favorite) - Number(a.favorite))
@@ -178,7 +182,11 @@ export function Profiles({
           </div>
         ))}
       {!!profiles.length && (
-        <button disabled={!selected.length} onClick={() => compare(selected)}>
+        <button
+          className="primary"
+          disabled={!selected.length}
+          onClick={() => compare(selected)}
+        >
           So sánh hồ sơ
         </button>
       )}

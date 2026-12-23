@@ -21,7 +21,7 @@ export function Library({
   const options = [["all", "Mọi cách xem"], ...systems, ["traits", "Bẩm sinh"]];
   const editable = admin || !shared;
   return (
-    <section className="lbs-card">
+    <section className="lbs-card lbs-knowledge">
       <h1>Thư viện kiến thức</h1>
       <div className="lbs-row">
         {["Của tôi", "Thư viện chung"].map((v, i) => (
@@ -40,31 +40,37 @@ export function Library({
       </p>
       {editable && (
         <>
-          <select
-            aria-label="Áp dụng cho"
-            value={scope}
-            onChange={(e) => setScope(e.target.value)}
-          >
-            {options.map(([id, v]) => (
-              <option key={id} value={id}>
-                {v}
-              </option>
-            ))}
-          </select>
+          <label>
+            Áp dụng cho
+            <select
+              aria-label="Áp dụng cho"
+              value={scope}
+              onChange={(e) => setScope(e.target.value)}
+            >
+              {options.map(([id, v]) => (
+                <option key={id} value={id}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
           {expanded.dialog}
-          <textarea
-            onClick={() =>
-              expanded.open({
-                label: "Tài liệu",
-                initial: draft,
-                onText: write,
-              })
-            }
-            aria-label="Tài liệu"
-            value={draft}
-            onChange={(e) => write(e.target.value)}
-            placeholder="Văn bản hoặc đường dẫn https…"
-          />
+          <label>
+            Tài liệu
+            <textarea
+              onClick={() =>
+                expanded.open({
+                  label: "Tài liệu",
+                  initial: draft,
+                  onText: write,
+                })
+              }
+              aria-label="Tài liệu"
+              value={draft}
+              onChange={(e) => write(e.target.value)}
+              placeholder="Văn bản hoặc đường dẫn https…"
+            />
+          </label>
           <div className="lbs-row">
             <QuickInput initial={draft} onText={write} />
             <button

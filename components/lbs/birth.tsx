@@ -4,12 +4,22 @@ import {
   cities,
   doubleHour,
   schools,
-  systems,
-  total,
-  traits,
   withoutHour,
   type Profile,
 } from "@/lib/lbs/systems";
+import {
+  ArrowRight,
+  SlidersHorizontal,
+  ChevronDown,
+  UserRound,
+  Users,
+  CalendarDays,
+  Moon,
+  Clock3,
+  Hourglass,
+  MapPin,
+  CalendarRange,
+} from "lucide-react";
 import { hours, formatDate } from "@/lib/types";
 import { calculate, type Result } from "@/lib/lbs/compute";
 import { extractBirth } from "@/lib/lbs/nhap-sinh";
@@ -110,17 +120,15 @@ export function Birth360({
     }
   }
   return (
-    <section className="lbs-card">
-      <h1>Nhập một lần, xem đủ {total} cách</h1>
-      <p>
-        {systems.length} cách theo ngày sinh và {traits.length} phần Tự soi bẩm
-        sinh.
-      </p>
-      <QuickInput
-        label="Nhập nhanh thông tin sinh"
-        purpose="birth"
-        onText={fill}
-      />
+    <section className="lbs-card lbs-birth">
+      <header>
+        <h2>Thông tin sinh</h2>
+        <QuickInput
+          label="Nhập nhanh thông tin sinh"
+          purpose="birth"
+          onText={fill}
+        />
+      </header>
       {expanded.dialog}
       <form
         onSubmit={(e) => {
@@ -130,7 +138,10 @@ export function Birth360({
       >
         <fieldset className="lbs-fields" disabled={pending}>
           <label>
-            Họ và tên
+            <span>
+              <UserRound size={15} />
+              Họ và tên
+            </span>
             <input
               placeholder="Tùy chọn"
               maxLength={80}
@@ -146,7 +157,10 @@ export function Birth360({
             />
           </label>
           <label>
-            Giới tính
+            <span>
+              <Users size={15} />
+              Giới tính
+            </span>
             <select
               value={gender}
               onChange={(e) =>
@@ -158,7 +172,10 @@ export function Birth360({
             </select>
           </label>
           <label>
-            Ngày sinh
+            <span>
+              <CalendarDays size={15} />
+              Ngày sinh
+            </span>
             <input
               required
               placeholder="Ngày/tháng/năm"
@@ -175,7 +192,10 @@ export function Birth360({
             />
           </label>
           <label>
-            Loại lịch
+            <span>
+              <Moon size={15} />
+              Loại lịch
+            </span>
             <select
               value={calendar}
               onChange={(e) =>
@@ -197,7 +217,10 @@ export function Birth360({
             </label>
           )}
           <label>
-            Cách nhập giờ
+            <span>
+              <Clock3 size={15} />
+              Cách nhập giờ
+            </span>
             <select
               value={mode}
               onChange={(e) => setMode(e.target.value as Profile["mode"])}
@@ -211,7 +234,10 @@ export function Birth360({
             <p>Có thể mở {withoutHour} cách xem theo ngày sinh.</p>
           ) : mode === "exact" ? (
             <label>
-              Giờ sinh
+              <span>
+                <Hourglass size={15} />
+                Giờ sinh
+              </span>
               <input
                 type="time"
                 required
@@ -221,7 +247,10 @@ export function Birth360({
             </label>
           ) : (
             <label>
-              Giờ sinh
+              <span>
+                <Hourglass size={15} />
+                Giờ sinh
+              </span>
               <select
                 required
                 value={hour}
@@ -237,7 +266,10 @@ export function Birth360({
             </label>
           )}
           <label>
-            Nơi sinh · UTC+7
+            <span>
+              <MapPin size={15} />
+              Nơi sinh · UTC+7
+            </span>
             <input
               list="places"
               maxLength={80}
@@ -259,7 +291,10 @@ export function Birth360({
             </datalist>
           </label>
           <label>
-            Năm xem
+            <span>
+              <CalendarRange size={15} />
+              Năm xem
+            </span>
             <input
               type="number"
               min={1900}
@@ -269,7 +304,16 @@ export function Birth360({
               onChange={(e) => setYear(Number(e.target.value))}
             />
           </label>
-          <Options settings={settings} change={configure} />
+          <details className="lbs-options">
+            <summary>
+              <SlidersHorizontal size={16} />
+              Lịch âm và trường phái
+              <ChevronDown size={17} />
+            </summary>
+            <div>
+              <Options settings={settings} change={configure} />
+            </div>
+          </details>
         </fieldset>
         {note && <p role="status">{note}</p>}
         <button className="primary" disabled={pending}>
@@ -278,6 +322,7 @@ export function Birth360({
             : mode === "unknown"
               ? "Xem theo ngày sinh"
               : "Lập lá số"}
+          <ArrowRight size={18} />
         </button>
       </form>
       <Dialog
@@ -291,7 +336,8 @@ export function Birth360({
           {review && (
             <>
               <p>
-                {name} · {gender === "nam" ? "Nam" : "Nữ"} · {place}
+                {name} · {gender === "nam" ? "Nam" : "Nữ"}
+                {place && " · " + place}
               </p>
               <p>
                 Dương lịch {formatDate(review.dates.solar)} · Âm lịch{" "}

@@ -12,7 +12,21 @@ import {
   Info,
   Settings,
   ChevronLeft,
+  ChevronRight,
+  ArrowUpRight,
+  Eye,
+  EyeOff,
+  Printer,
+  Bookmark,
+  LibraryBig,
+  UserRound,
+  BookMarked,
+  Compass,
+  Settings2,
+  LogOut,
 } from "lucide-react";
+import { ArmillaryMark } from "../ui/navigation-icons";
+import { ArmillaryBanner } from "../armillary/banner";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
 import { calculate, type Result } from "@/lib/lbs/compute";
 import { reading } from "@/lib/lbs/readings";
@@ -64,6 +78,23 @@ const pages = [
   ["/thu-vien", "Thư viện"],
   ["/la-so/mau", "Lá số mẫu"],
 ];
+const navigation = pages.filter(([href]) =>
+  ["/ho-so", "/tu-soi", "/so-sanh", "/kien-thuc", "/ca-nhan"].includes(href),
+);
+const shortcuts = [
+  ...pages.map(([href, name]) => ({ href, name, group: "Trang" })),
+  ...systems.map(([id, name, group]) => ({
+    href: "/ho-so?xem=" + id,
+    name,
+    group,
+  })),
+  ...traits.map((name) => ({
+    href: "/tu-soi?phan=" + encodeURIComponent(name),
+    name,
+    group: "Bẩm sinh",
+  })),
+];
+const groups = ["Tất cả", ...new Set(shortcuts.map((item) => item.group))];
 let current: Result | undefined;
 let comparison: Result[] = [];
 let administrator = false;
@@ -83,6 +114,7 @@ function Workspace() {
   const [hidden, hide] = useState(query.has("an"));
   const [admin, role] = useState(false);
   const [popup, open] = useState("");
+  const [category, chooseCategory] = useState(groups[0]);
   const [search, filter] = useState("");
   const [offline, cached] = useState(false);
   const [online, connect] = useState(true);
@@ -127,6 +159,7 @@ function Workspace() {
     task.current++;
     current = value;
     setResult(value);
+    if (!result) window.scrollTo(0, 0);
     editing(undefined);
     write("");
     report("");
@@ -196,6 +229,7 @@ function Workspace() {
   useEffect(() => {
     open("");
     filter("");
+    chooseCategory(groups[0]);
     notify("");
   }, [path, query]);
   function update(next: Vault) {
@@ -313,6 +347,7 @@ function Workspace() {
     current = undefined;
     setResult(undefined);
     editing(profile);
+    window.scrollTo(0, 0);
     write(text);
     open("");
     report("");
@@ -338,17 +373,21 @@ function Workspace() {
       enter={(v) => enter(v)}
     />
   );
-  const menu = [
-    ...pages,
-    ...systems.map(([id, name]) => ["/ho-so?xem=" + id, name]),
-    ...traits.map((name) => ["/tu-soi?phan=" + encodeURIComponent(name), name]),
-  ];
+  const menu = shortcuts.filter(
+    (item) =>
+      (category === groups[0] || category === item.group) &&
+      plain(item.name).includes(plain(search)),
+  );
   const controls = (
     <div className="lbs-row lbs-tools">
       <button onClick={() => hide(!hidden)}>
+        {hidden ? <Eye size={15} /> : <EyeOff size={15} />}
         {hidden ? "Hiện tên" : "Ẩn tên"}
       </button>
-      <button onClick={() => window.print()}>In / PDF</button>
+      <button onClick={() => window.print()}>
+        <Printer size={15} />
+        In / PDF
+      </button>
       {section && result && (
         <details>
           <summary>Thêm …</summary>
@@ -371,10 +410,25 @@ function Workspace() {
   );
   return (
     <div className="lbs">
-      <div className="lbs-top">
-        <Link href={target[0]}>
+      <header className="lbs-top">
+        <Link className="lbs-brand" href="/">
+          <ArmillaryMark size={29} />
+          Tinh Bàn
+        </Link>
+        <nav aria-label="Điều hướng Tinh Bàn">
+          {navigation.map(([href, name]) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={path === href ? "page" : undefined}
+            >
+              {name}
+            </Link>
+          ))}
+        </nav>
+        <Link className="lbs-back" href={target[0]} aria-label={target[1]}>
           <ChevronLeft size={16} />
-          {target[1]}
+          <span>{target[1]}</span>
         </Link>
         <strong>{title}</strong>
         <div>
@@ -388,235 +442,288 @@ function Workspace() {
             <Settings />
           </Link>
         </div>
-      </div>
-      {error && <p role="alert">{error}</p>}
-      {message && <p role="status">{message}</p>}
-      {ready && (
-        <>
-          {path === "/ho-so" && !result && !edit && !draft && (
-            <Guide replay={query.has("huong-dan")} />
-          )}
-          {section && !result && (
-            <>
-              <Birth360
-                key={edit?.id || draft}
-                previous={edit}
-                initial={draft}
-                onRead={(v) => {
-                  show(v);
-                  navigateTo(
-                    "/ho-so?xem=" +
-                      (query.get("xem") || (v.chart ? "tu-vi" : "am-lich")),
-                    true,
-                  );
-                }}
-              />
-              <button
-                className="lbs-example"
-                onClick={() => load(fromBirth(example))}
-              >
-                Xem thử bằng dữ liệu mẫu
-              </button>
-              {profiles}
-            </>
-          )}
-          {path === "/luan-giai" && result && !needsTime && (
-            <Report
-              result={result}
-              system={system}
-              rows={rows}
-              hidden={hidden}
-              hide={() => hide(!hidden)}
-            />
-          )}
-          {section && result && (path !== "/luan-giai" || needsTime) && (
-            <>
-              <section className="lbs-card">
-                <div className="lbs-row lbs-title">
-                  <h1>
-                    {hidden
-                      ? "Hồ sơ"
-                      : result.profile.birth.name || "Lá số của bạn"}
-                  </h1>
-                  <button className="primary" onClick={save}>
-                    Lưu hồ sơ
-                  </button>
-                </div>
-                {!hidden && (
-                  <p>
-                    {formatDate(result.dates.solar)} ·{" "}
-                    {result.profile.mode === "unknown"
-                      ? "Chưa biết giờ"
-                      : result.profile.time || result.chart?.hourName}{" "}
-                    · {result.profile.place}
-                  </p>
-                )}
-                {controls}
-                <details className="lbs-help" open={query.has("hoi")}>
-                  <summary>Hỏi trợ lý</summary>
-                  {assistant}
-                </details>
-                <div className="lbs-picker">
-                  <select
-                    aria-label="Cách xem"
-                    value={system[0]}
-                    onChange={(e) =>
+      </header>
+      <div className="lbs-content">
+        {error && <p role="alert">{error}</p>}
+        {message && <p role="status">{message}</p>}
+        {ready && (
+          <>
+            {section && !result && (
+              <>
+                <div className="lbs-entry">
+                  <div className="lbs-intro">
+                    <div className="lbs-sky-title">
+                      Tinh Bàn <span>360°</span>
+                    </div>
+                    <h1>Nhập một lần, xem đủ {total} cách</h1>
+                    <p>
+                      {systems.length} cách theo ngày sinh và {traits.length}{" "}
+                      phần Tự soi bẩm sinh
+                    </p>
+                    <ArmillaryBanner />
+                    <button
+                      className="lbs-example"
+                      onClick={() => load(fromBirth(example))}
+                    >
+                      Xem thử bằng dữ liệu mẫu <ArrowUpRight size={17} />
+                    </button>
+                  </div>
+                  <Birth360
+                    key={edit?.id || draft}
+                    previous={edit}
+                    initial={draft}
+                    onRead={(v) => {
+                      show(v);
                       navigateTo(
-                        e.target.value.startsWith("/")
-                          ? e.target.value
-                          : "/ho-so?xem=" + e.target.value,
-                      )
-                    }
-                  >
-                    {["Tử Vi", "Phương Đông", "Phương Tây"].map((group) => (
-                      <optgroup key={group} label={group}>
-                        {systems
-                          .filter((s) => s[2] === group)
-                          .map(([id, name]) => (
-                            <option key={id} value={id}>
-                              {name}
+                        "/ho-so?xem=" +
+                          (query.get("xem") || (v.chart ? "tu-vi" : "am-lich")),
+                        true,
+                      );
+                    }}
+                  />
+                </div>
+                {path === "/ho-so" && !edit && !draft && (
+                  <Guide replay={query.has("huong-dan")} />
+                )}
+                {profiles}
+              </>
+            )}
+            {path === "/luan-giai" && result && !needsTime && (
+              <Report
+                result={result}
+                system={system}
+                rows={rows}
+                hidden={hidden}
+                hide={() => hide(!hidden)}
+              />
+            )}
+            {section && result && (path !== "/luan-giai" || needsTime) && (
+              <>
+                <section className="lbs-card lbs-result">
+                  <aside className="lbs-overview">
+                    <div className="lbs-row lbs-title">
+                      <h1>
+                        {hidden
+                          ? "Hồ sơ"
+                          : result.profile.birth.name || "Lá số của bạn"}
+                      </h1>
+                      <button className="primary" onClick={save}>
+                        <Bookmark size={15} />
+                        Lưu hồ sơ
+                      </button>
+                    </div>
+                    {!hidden && (
+                      <p>
+                        {formatDate(result.dates.solar)} ·{" "}
+                        {result.profile.mode === "unknown"
+                          ? "Chưa biết giờ"
+                          : result.profile.time || result.chart?.hourName}{" "}
+                        {result.profile.place && " · " + result.profile.place}
+                      </p>
+                    )}
+                    {controls}
+                    <details className="lbs-help" open={query.has("hoi")}>
+                      <summary>
+                        <MessageCircle size={17} />
+                        Hỏi trợ lý
+                        <ChevronRight size={16} />
+                      </summary>
+                      {assistant}
+                    </details>
+                    <div className="lbs-picker">
+                      <select
+                        aria-label="Cách xem"
+                        value={system[0]}
+                        onChange={(e) =>
+                          navigateTo(
+                            e.target.value.startsWith("/")
+                              ? e.target.value
+                              : "/ho-so?xem=" + e.target.value,
+                          )
+                        }
+                      >
+                        {["Tử Vi", "Phương Đông", "Phương Tây"].map((group) => (
+                          <optgroup key={group} label={group}>
+                            {systems
+                              .filter((s) => s[2] === group)
+                              .map(([id, name]) => (
+                                <option key={id} value={id}>
+                                  {name}
+                                </option>
+                              ))}
+                          </optgroup>
+                        ))}
+                        <optgroup label="Bẩm sinh">
+                          {traits.map((t) => (
+                            <option
+                              key={t}
+                              value={"/tu-soi?phan=" + encodeURIComponent(t)}
+                            >
+                              {t}
                             </option>
                           ))}
-                      </optgroup>
-                    ))}
-                    <optgroup label="Bẩm sinh">
-                      {traits.map((t) => (
-                        <option
-                          key={t}
-                          value={"/tu-soi?phan=" + encodeURIComponent(t)}
-                        >
-                          {t}
-                        </option>
-                      ))}
-                    </optgroup>
+                        </optgroup>
+                      </select>
+                      <span>{total} cách xem</span>
+                    </div>
+                    <Link href="/kien-thuc" className="lbs-library">
+                      <LibraryBig size={17} />
+                      <span>
+                        AI dùng {relevant.length} tài liệu khi phân tích · Thư
+                        viện kiến thức
+                      </span>
+                    </Link>
+                  </aside>
+                  <div className="lbs-reading">
+                    <h2 className="lbs-print">{system[1]}</h2>
+                    {!hidden && result.difference && <p>{result.difference}</p>}
+                    {needsTime ? (
+                      <>
+                        <p>{system[1]} cần giờ sinh để tính.</p>
+                        <button onClick={() => enter("", result.profile)}>
+                          Bổ sung giờ sinh
+                        </button>
+                      </>
+                    ) : system[0] === "tu-vi" ? (
+                      <TuVi
+                        key={result.profile.id}
+                        result={result}
+                        hidden={hidden}
+                        update={(p) => void load(p, false)}
+                      />
+                    ) : (
+                      <article>
+                        <h2>{system[1]}</h2>
+                        <Diagram id={system[0]} result={result} />
+                        <Lines lines={rows} />
+                      </article>
+                    )}
+                  </div>
+                </section>
+              </>
+            )}
+            {path === "/so-sanh" &&
+            query.has("doc") &&
+            comparison.length > 0 ? (
+              <>
+                {controls}
+                <Compare results={comparison} hidden={hidden} />
+                <Link href="/so-sanh">Chọn lại hồ sơ</Link>
+              </>
+            ) : (
+              (path === "/so-sanh" || path === "/ca-nhan") && profiles
+            )}
+            {path === "/ca-nhan" && <ConsentSettings />}
+            {path === "/tu-soi" && (
+              <Traits
+                initial={vault.innate_traits?.features || {}}
+                index={trait}
+                change={(i) =>
+                  navigateTo(
+                    "/tu-soi?phan=" + encodeURIComponent(traits[i]),
+                    true,
+                  )
+                }
+                save={(features) => {
+                  if (allowed("store_innate_traits"))
+                    update({
+                      ...vault,
+                      innate_traits: { storage: "text_choices_only", features },
+                    });
+                }}
+              />
+            )}
+            {path === "/kien-thuc" && (
+              <Library docs={docs} update={changeDocs} admin={admin} />
+            )}
+            {path === "/tai-khoan" && (
+              <section className="lbs-card lbs-list">
+                <h1>Tài khoản demo</h1>
+                <label>
+                  Vai trò
+                  <select
+                    value={admin ? "admin" : "user"}
+                    onChange={(e) => {
+                      administrator = e.target.value === "admin";
+                      role(administrator);
+                    }}
+                  >
+                    <option value="user">Thành viên</option>
+                    <option value="admin">Quản trị</option>
                   </select>
-                  <span>{total} cách xem</span>
-                </div>
-                <h2 className="lbs-print">{system[1]}</h2>
-                {!hidden && result.difference && <p>{result.difference}</p>}
-                {needsTime ? (
-                  <>
-                    <p>{system[1]} cần giờ sinh để tính.</p>
-                    <button onClick={() => enter("", result.profile)}>
-                      Bổ sung giờ sinh
-                    </button>
-                  </>
-                ) : system[0] === "tu-vi" ? (
-                  <TuVi
-                    key={result.profile.id}
-                    result={result}
-                    hidden={hidden}
-                    update={(p) => void load(p, false)}
-                  />
-                ) : (
-                  <article>
-                    <h2>{system[1]}</h2>
-                    <Diagram id={system[0]} result={result} />
-                    <Lines lines={rows} />
-                  </article>
-                )}
-                <Link href="/kien-thuc" className="lbs-library">
-                  AI dùng {relevant.length} tài liệu khi phân tích · Thư viện
-                  kiến thức
+                </label>
+                <LockSettings />
+                <Link href="/ca-nhan">
+                  <UserRound size={18} />
+                  Hồ sơ của tôi
+                  <ChevronRight size={16} />
                 </Link>
-              </section>
-            </>
-          )}
-          {path === "/so-sanh" && query.has("doc") && comparison.length > 0 ? (
-            <>
-              {controls}
-              <Compare results={comparison} hidden={hidden} />
-              <Link href="/so-sanh">Chọn lại hồ sơ</Link>
-            </>
-          ) : (
-            (path === "/so-sanh" || path === "/ca-nhan") && profiles
-          )}
-          {path === "/ca-nhan" && <ConsentSettings />}
-          {path === "/tu-soi" && (
-            <Traits
-              initial={vault.innate_traits?.features || {}}
-              index={trait}
-              change={(i) =>
-                navigateTo(
-                  "/tu-soi?phan=" + encodeURIComponent(traits[i]),
-                  true,
-                )
-              }
-              save={(features) => {
-                if (allowed("store_innate_traits"))
-                  update({
-                    ...vault,
-                    innate_traits: { storage: "text_choices_only", features },
-                  });
-              }}
-            />
-          )}
-          {path === "/kien-thuc" && (
-            <Library docs={docs} update={changeDocs} admin={admin} />
-          )}
-          {path === "/tai-khoan" && (
-            <section className="lbs-card lbs-list">
-              <h1>Tài khoản demo</h1>
-              <label>
-                Vai trò
-                <select
-                  value={admin ? "admin" : "user"}
-                  onChange={(e) => {
-                    administrator = e.target.value === "admin";
-                    role(administrator);
+                <Link href="/kien-thuc">
+                  <LibraryBig size={18} />
+                  Thư viện kiến thức
+                  <ChevronRight size={16} />
+                </Link>
+                {admin && (
+                  <Link href="/quan-tri">
+                    <Settings2 size={18} />
+                    Quản trị
+                    <ChevronRight size={16} />
+                  </Link>
+                )}
+                <Link href="/ho-so?moi=1&huong-dan=1">
+                  <Compass size={18} />
+                  Xem lại hướng dẫn Tinh Bàn 360
+                  <ChevronRight size={16} />
+                </Link>
+                <Link href="/huong-dan">
+                  <BookMarked size={18} />
+                  Cách đọc lá số
+                  <ChevronRight size={16} />
+                </Link>
+                <button
+                  onClick={() => {
+                    current = undefined;
+                    comparison = [];
+                    administrator = false;
+                    if (device.enabled) device.lock();
+                    router.push("/");
                   }}
                 >
-                  <option value="user">Thành viên</option>
-                  <option value="admin">Quản trị</option>
-                </select>
-              </label>
-              <LockSettings />
-              <Link href="/ca-nhan">Hồ sơ của tôi</Link>
-              <Link href="/kien-thuc">Thư viện kiến thức</Link>
-              {admin && <Link href="/quan-tri">Quản trị</Link>}
-              <Link href="/ho-so?moi=1&huong-dan=1">
-                Xem lại hướng dẫn Tinh Bàn 360
-              </Link>
-              <Link href="/huong-dan">Cách đọc lá số</Link>
-              <button
-                onClick={() => {
-                  current = undefined;
-                  comparison = [];
-                  administrator = false;
-                  if (device.enabled) device.lock();
-                  router.push("/");
-                }}
-              >
-                Thoát phiên demo
-              </button>
-            </section>
-          )}
-          {path === "/quan-tri" && (
-            <section className="lbs-card">
-              <h1>Quản trị demo</h1>
-              {admin ? (
-                <>
-                  <p>
-                    {vault.profiles.length} hồ sơ · {docs.length} tài liệu trên
-                    máy
-                  </p>
-                  <Link href="/kien-thuc">Quản lý thư viện chung</Link>
-                </>
-              ) : (
-                <Link href="/tai-khoan">
-                  Chọn vai trò quản trị trong tài khoản demo
-                </Link>
-              )}
-            </section>
-          )}
-        </>
-      )}
-      <nav className="lbs-dock">
+                  <LogOut size={16} />
+                  Thoát phiên demo
+                </button>
+              </section>
+            )}
+            {path === "/quan-tri" && (
+              <section className="lbs-card">
+                <h1>Quản trị demo</h1>
+                {admin ? (
+                  <>
+                    <p>
+                      {vault.profiles.length} hồ sơ · {docs.length} tài liệu
+                      trên máy
+                    </p>
+                    <Link href="/kien-thuc">Quản lý thư viện chung</Link>
+                  </>
+                ) : (
+                  <Link href="/tai-khoan">
+                    Chọn vai trò quản trị trong tài khoản demo
+                  </Link>
+                )}
+              </section>
+            )}
+          </>
+        )}
+      </div>
+      <nav className="lbs-dock" aria-label="Lối tắt">
         <Link href="/">
           <Home />
           Trang chủ
         </Link>
-        <Link href="/ho-so">
+        <Link
+          href="/ho-so"
+          aria-current={path === "/ho-so" ? "page" : undefined}
+        >
           <BookOpen />
           Lá số
         </Link>
@@ -628,7 +735,10 @@ function Workspace() {
           <Menu />
           Menu
         </button>
-        <Link href="/tai-khoan">
+        <Link
+          href="/tai-khoan"
+          aria-current={path === "/tai-khoan" ? "page" : undefined}
+        >
           <User />
           Tài khoản
         </Link>
@@ -636,7 +746,11 @@ function Workspace() {
       <Dialog
         open={!!popup}
         onOpenChange={(v) => {
-          if (!v) open("");
+          if (!v) {
+            open("");
+            filter("");
+            chooseCategory(groups[0]);
+          }
         }}
       >
         <DialogContent className="lbs-popup" aria-describedby={undefined}>
@@ -661,14 +775,29 @@ function Workspace() {
                 value={search}
                 onChange={(e) => filter(e.target.value)}
               />
+              <div
+                className="lbs-groups"
+                role="group"
+                aria-label="Nhóm tính năng"
+              >
+                {groups.map((group) => (
+                  <button
+                    key={group}
+                    aria-pressed={category === group}
+                    onClick={() => chooseCategory(group)}
+                  >
+                    {group}
+                  </button>
+                ))}
+              </div>
               <div className="lbs-list">
-                {menu
-                  .filter(([, name]) => plain(name).includes(plain(search)))
-                  .map(([href, name]) => (
-                    <Link key={href} href={href} onClick={() => open("")}>
-                      {name}
-                    </Link>
-                  ))}
+                {!menu.length && <p>Chưa tìm thấy mục phù hợp.</p>}
+                {menu.map(({ href, name }) => (
+                  <Link key={href} href={href} onClick={() => open("")}>
+                    {name}
+                    <ChevronRight size={16} />
+                  </Link>
+                ))}
               </div>
             </>
           )}

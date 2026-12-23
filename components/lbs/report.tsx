@@ -88,7 +88,8 @@ export function Report({
           {!hidden && (
             <p>
               {profile.birth.name} · {formatDate(result.dates.solar)}{" "}
-              {profile.time} · {profile.place}
+              {profile.time}
+              {profile.place && " · " + profile.place}
             </p>
           )}
           <p>
