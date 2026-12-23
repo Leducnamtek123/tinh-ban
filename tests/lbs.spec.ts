@@ -458,3 +458,42 @@ test("handwriting keeps derived text editable and never saves stroke coordinates
     "Chữ ký": expect.any(String),
   });
 });
+
+test("partial input and manual mode preserve data and desktop actions stay visible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/ho-so");
+  await quick(page, sample);
+  await quick(page, "lúc 9h30 tối");
+  await page.locator(".lbs-birth .quick-entry").click();
+  await page.getByRole("button", { name: "Nhập liệu", exact: true }).click();
+  await expect(page.getByLabel("Họ và tên")).toHaveValue("An");
+  await expect(page.getByLabel("Ngày sinh", { exact: true })).toHaveValue(
+    "15/05/1990",
+  );
+  await expect(page.getByLabel("Nơi sinh")).toHaveValue("Hà Nội");
+  await expect(page.getByLabel("Giờ sinh", { exact: true })).toHaveValue(
+    "21:30",
+  );
+  await page.getByRole("button", { name: "Lập lá số", exact: true }).click();
+  await page.getByRole("button", { name: "Xem kết quả" }).click();
+  await page.locator(".lbs-tools summary").click();
+  await expect(
+    page.getByRole("link", { name: "Luận giải và in" }),
+  ).toBeInViewport({ ratio: 1 });
+});
+test("an unreadable knowledge library does not block the local chart", async ({
+  page,
+}) => {
+  await page.goto("/ho-so");
+  await page.evaluate(() =>
+    localStorage.setItem("tinh-ban:kien-thuc:v1", "invalid"),
+  );
+  await page.reload();
+  await page.locator(".lbs-example").click();
+  await expect(page.locator(".board .cell")).toHaveCount(12);
+  await expect(page.locator(".lbs").getByRole("alert")).toContainText(
+    "thư viện",
+  );
+});

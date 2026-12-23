@@ -21,7 +21,7 @@ body:has(.lbs) .sky-mist {
   --foreground: #213a31;
   --muted-foreground: #525f54;
   --border: #d6cbb1;
-  --input: #cec4ad;
+  --input: #897c65;
   --accent: #eee7d5;
   --lbs-shadow: 0 12px 40px #07191130;
   color: var(--foreground);
@@ -325,6 +325,7 @@ body:has(.lbs) .sky-mist {
   align-self: end;
 }
 .lbs summary {
+  min-height: 28px;
   cursor: pointer;
   color: var(--primary);
   font-weight: 500;
@@ -704,6 +705,11 @@ body:has(.lbs) .sky-mist {
   flex-direction: column;
   gap: 14px;
 }
+@media screen and (min-width: 1021px) {
+  .lbs-overview:has(.lbs-tools details[open]) {
+    min-height: min(440px, calc(100dvh - var(--bar) - 90px));
+  }
+}
 .lbs-overview > * {
   flex: none;
 }
@@ -927,6 +933,12 @@ body:has(.lbs) .sky-mist {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+.lbs-card > a,
+.lbs-empty a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
 }
 .lbs-empty a {
   color: var(--primary);

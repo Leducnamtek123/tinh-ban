@@ -17,17 +17,19 @@ export function extractBirth(raw: string) {
       /(?:^|\b)(?:họ và tên|tên(?: là)?)[ :]+([\p{L} ]+?)(?=,|\.| sinh | giới tính|$)/iu,
     )?.[1]
     .trim();
-  const gender = plain(text.replace(name || "", ""))
-    .replace(/nam \d{4}/g, "")
-    .match(/\b(nam|nu)\b/)?.[1] as "nam" | "nu" | undefined;
   const description = plain(text.replace(name || "", ""));
-  const calendar: "lunar" | "solar" | undefined = /\bam(?: lich)?\b/.test(
-    description,
-  )
-    ? "lunar"
-    : /\bduong(?: lich)?\b/.test(description)
-      ? "solar"
-      : undefined;
+  const genderText = description
+    .replace(/\bnam dinh\b/g, "")
+    .replace(/\bnam \d{4}\b/g, "")
+    .replace(/\b(?:viet|quang|ha|phia) nam\b/g, "");
+  const gender = (genderText.match(/\bgioi tinh\s*:?\s*(nam|nu)\b/) ||
+    genderText.match(/\b(nam|nu)\b/))?.[1] as "nam" | "nu" | undefined;
+  const calendar: "lunar" | "solar" | undefined =
+    /\bam(?: lich)?\b|\bnhuan\b/.test(description)
+      ? "lunar"
+      : /\bduong(?: lich)?\b/.test(description)
+        ? "solar"
+        : undefined;
   const time = normalized.match(
     /\b([01]?\d|2[0-3])\s*(?:h|gio|:)\s*([0-5]?\d)?(?:\s*phut)?\s*(sang|chieu|toi|trua)?\b/,
   );
@@ -38,14 +40,22 @@ export function extractBirth(raw: string) {
   let clock = "";
   if (time) {
     let hour = Number(time[1]);
-    if (hour < 12 && ["chieu", "toi", "trua"].includes(time[3])) hour += 12;
+    if (hour === 12 && ["sang", "toi"].includes(time[3])) hour = 0;
+    else if (hour < 12 && ["chieu", "toi", "trua"].includes(time[3]))
+      hour += 12;
     clock =
       String(hour).padStart(2, "0") + ":" + (time[2] || "00").padStart(2, "0");
   }
-  const place =
-    Object.keys(cities).find((v) =>
-      normalized.includes(plain(v).replace("tp. ", "")),
-    ) || text.match(/(?:tại|nơi sinh)[: ]+([^,;.]+)/iu)?.[1].trim();
+  const location = text
+    .match(
+      /(?:tại|nơi sinh|sinh ở|sinh tại)[: ]+([^,;.]+?)(?=\s+(?:lúc|vào|ngày|giờ|sinh|\d{1,2}[h:/])|[,;.]|$)/iu,
+    )?.[1]
+    .trim();
+  const city = Object.keys(cities).find((v) => {
+    const key = plain(v).replace("tp. ", "");
+    return new RegExp("\\b" + key + "\\b").test(description);
+  });
+  const place = city || location;
   const unknown = /chua (?:biet|ro) gio|khong (?:nho|biet) gio/.test(
     normalized,
   );

@@ -110,6 +110,7 @@ function Workspace() {
   const [docs, setDocs] = useState<Documents>([]);
   const [message, notify] = useState("");
   const [error, report] = useState("");
+  const [storageError, setStorageError] = useState("");
   const [ready, start] = useState(false);
   const [hidden, hide] = useState(query.has("an"));
   const [admin, role] = useState(false);
@@ -193,31 +194,42 @@ function Workspace() {
     status();
     window.addEventListener("online", status);
     window.addEventListener("offline", status);
+    let latest: Profile | undefined;
     try {
       const raw = localStorage.getItem(key);
       const saved = vaultSchema.parse(JSON.parse(raw || "null") || empty);
       loaded.current.vault = raw;
       setVault(saved);
+      latest = saved.profiles[0];
+    } catch {
+      setStorageError(
+        "Không đọc được kho hồ sơ trên máy. Kiểm tra kho trước khi lưu.",
+      );
+    }
+    try {
       const source = localStorage.getItem(knowledgeKey);
       setDocs(documents.parse(JSON.parse(source || "[]")));
       loaded.current.docs = source;
-      if (section) incoming.current ??= consume();
-      const entry = incoming.current;
-      if (entry && "text" in entry) {
-        current = undefined;
-        write(entry.text);
-      } else if (entry && "edit" in entry) {
-        current = undefined;
-        editing(entry.edit);
-      } else if (entry && "birth" in entry) {
-        current = undefined;
-        void load(fromBirth(entry.birth));
-      } else if (current && !query.has("moi")) setResult(current);
-      else if (saved.profiles[0] && section && !query.has("moi"))
-        void load(saved.profiles[0], false);
     } catch {
-      report("Không đọc được dữ liệu trên máy. Kiểm tra kho trước khi lưu.");
+      setStorageError((previous) =>
+        [previous, "Không đọc được thư viện kiến thức trên máy."]
+          .filter(Boolean)
+          .join(" "),
+      );
     }
+    if (section) incoming.current ??= consume();
+    const entry = incoming.current;
+    if (entry && "text" in entry) {
+      current = undefined;
+      write(entry.text);
+    } else if (entry && "edit" in entry) {
+      current = undefined;
+      editing(entry.edit);
+    } else if (entry && "birth" in entry) {
+      current = undefined;
+      void load(fromBirth(entry.birth));
+    } else if (current && !query.has("moi")) setResult(current);
+    else if (latest && section && !query.has("moi")) void load(latest, false);
     role(administrator);
     start(true);
     return () => {
@@ -366,7 +378,13 @@ function Workspace() {
   );
   const assistant = result && (
     <Assistant
-      key={result.profile.id + system[0] + result.profile.birth.viewYear}
+      key={JSON.stringify([
+        result.profile.id,
+        system[0],
+        result.profile.birth.viewYear,
+        result.profile.calc_options,
+        hidden,
+      ])}
       result={result}
       rows={rows}
       docs={relevant}
@@ -444,6 +462,7 @@ function Workspace() {
         </div>
       </header>
       <div className="lbs-content">
+        {storageError && <p role="alert">{storageError}</p>}
         {error && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
         {ready && (

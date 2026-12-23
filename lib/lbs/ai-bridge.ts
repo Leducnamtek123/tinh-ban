@@ -61,6 +61,8 @@ export async function answer(
   const houses = result.chart?.houses.filter(
     (h) => !excluded.includes(h.title),
   );
+  if (!houses && (!rows.length || query.includes("cung ")))
+    return "Cần bổ sung giờ sinh để đọc cung sao.";
   const ai = bridge() || (useLocalModel ? localBridge : undefined);
   const topic = topics.find((t) => query.includes(plain(t[0])));
   const house =
@@ -79,7 +81,12 @@ export async function answer(
           house.reading
         : rows.join("\n");
   if (!ai) return "Trên máy · " + local;
-  const redact = (text: string) => privateText(text, result.profile.birth.name);
+  const redact = (text: string) =>
+    privateText(text, result.profile.birth.name)
+      .replace(/\b\d{1,2}([./-])\d{1,2}\1\d{4}\b/g, "[ẩn ngày]")
+      .replace(/\b\d{4}-\d{2}-\d{2}\b/g, "[ẩn ngày]")
+      .replace(/\b\d{1,2}\s*tháng\s*\d{1,2}\s*năm\s*\d{4}\b/giu, "[ẩn ngày]")
+      .replace(/\b(?:[01]?\d|2[0-3])(?:h|:)[0-5]\d\b/g, "[ẩn giờ]");
   try {
     const text = await ai({
       system:

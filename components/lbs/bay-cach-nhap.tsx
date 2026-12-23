@@ -185,7 +185,6 @@ function Composer({
       return;
     }
     if (i === 4 && purpose === "birth" && !draft) {
-      onText("");
       close();
       return;
     }

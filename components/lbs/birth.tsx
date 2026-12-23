@@ -60,14 +60,20 @@ export function Birth360({
   const [review, check] = useState<Result>();
   function fill(text: string) {
     const parsed = extractBirth(text);
-    setName(parsed.name || "");
-    setPlace(parsed.place || "");
-    setDate(parsed.date ? parsed.date.slice(1, 4).join("/") : "");
-    setHour(parsed.hour < 0 ? "" : String(parsed.hour));
-    setMode(parsed.unknown ? "unknown" : parsed.clock ? "exact" : "branch");
-    setTime(parsed.clock);
-    setCalendar(parsed.calendar || "solar");
-    setLeap(parsed.leap);
+    if (parsed.name) setName(parsed.name);
+    if (parsed.place) setPlace(parsed.place);
+    if (parsed.date) setDate(parsed.date.slice(1, 4).join("/"));
+    if (parsed.unknown) {
+      setMode("unknown");
+      setHour("");
+      setTime("");
+    } else if (parsed.hour >= 0) {
+      setHour(String(parsed.hour));
+      setMode(parsed.clock ? "exact" : "branch");
+      setTime(parsed.clock);
+    }
+    if (parsed.calendar) setCalendar(parsed.calendar);
+    if (parsed.date || parsed.calendar) setLeap(parsed.leap);
     if (parsed.gender) setGender(parsed.gender);
     report(parsed.message);
   }
@@ -336,7 +342,8 @@ export function Birth360({
           {review && (
             <>
               <p>
-                {name} · {gender === "nam" ? "Nam" : "Nữ"}
+                {name && name + " · "}
+                {gender === "nam" ? "Nam" : "Nữ"}
                 {place && " · " + place}
               </p>
               <p>
