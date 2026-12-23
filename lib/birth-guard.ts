@@ -37,6 +37,9 @@ export function isBirth(value: unknown): value is Birth {
   return (
     Object.keys(fields).length === 9 &&
     typeof name === "string" &&
+    // Rust strings require Unicode scalar values. A complete pair is one
+    // code point in Unicode mode, so this only matches unpaired surrogates.
+    !/[\uD800-\uDFFF]/u.test(name) &&
     Array.from(name).length <= birthLimits.name &&
     (gender === "nam" || gender === "nu") &&
     (calendar === "solar" || calendar === "lunar") &&

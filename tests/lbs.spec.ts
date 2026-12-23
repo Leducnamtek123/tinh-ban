@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { example } from "../lib/types";
+import { isBirth } from "../lib/birth-guard";
 import { extractBirth } from "../lib/lbs/nhap-sinh";
 import { systems, withoutHour } from "../lib/lbs/systems";
 import { cleanText } from "../lib/lbs/vault";
@@ -7,6 +8,9 @@ import { privateText } from "../lib/lbs/ai-bridge";
 
 const sample = "Tên An, nữ, sinh 15/05/1990 dương lịch lúc 8h30 tại Hà Nội";
 test("Vietnamese text, credentials and literal redaction", () => {
+  expect(isBirth({ ...example, name: "An\uD800" })).toBe(false);
+  expect(isBirth({ ...example, name: "\uDFFF" })).toBe(false);
+  expect(isBirth({ ...example, name: "An 🌸" })).toBe(true);
   expect(extractBirth(sample)).toMatchObject({
     name: "An",
     gender: "nu",
