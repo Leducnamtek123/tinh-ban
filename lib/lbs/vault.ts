@@ -54,3 +54,41 @@ export function cleanText(input: string) {
   url.password = "";
   return url.href;
 }
+
+export const permissions = {
+  store_profiles: "Lưu hồ sơ và ghi chú trên trình duyệt",
+  store_innate_traits: "Lưu lựa chọn bẩm sinh bằng chữ",
+  export_vault: "Xuất hồ sơ hoặc kho cá nhân ra tệp .lbs",
+  analyze_photo_with_ai: "Gửi ảnh cho AI khi bấm Đọc ảnh bằng AI",
+};
+type Permission = keyof typeof permissions;
+const settingsKey = "tinh-ban:lbs-settings:v1";
+function settings() {
+  return z
+    .looseObject({ consent: z.record(z.string(), z.boolean()).optional() })
+    .parse(JSON.parse(localStorage.getItem(settingsKey) || "{}"));
+}
+export function consentFlags() {
+  return settings().consent || {};
+}
+export function saveConsent(flag: Permission, value: boolean) {
+  const data = settings();
+  data.consent = { ...data.consent, [flag]: value };
+  localStorage.setItem(settingsKey, JSON.stringify(data));
+  return data.consent;
+}
+export function allowed(flag: Permission) {
+  try {
+    if (consentFlags()[flag]) return true;
+    const remember = flag === "analyze_photo_with_ai";
+    const message = remember
+      ? "Đồng ý gửi ảnh đã chọn cho AI khi bấm đọc ảnh? Có thể thu hồi trong Hồ sơ của tôi."
+      : "Đồng ý cho lần này? " + permissions[flag] + ".";
+    if (!confirm(message)) return false;
+    if (remember) saveConsent(flag, true);
+    return true;
+  } catch {
+    alert("Chưa đọc được quyền trên trình duyệt.");
+    return false;
+  }
+}

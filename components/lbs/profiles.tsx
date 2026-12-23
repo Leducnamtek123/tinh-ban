@@ -1,13 +1,60 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatDate } from "@/lib/types";
 import { total, topics, type Profile } from "@/lib/lbs/systems";
-import { type Vault, download, empty, vaultSchema } from "@/lib/lbs/vault";
+import {
+  type Vault,
+  download,
+  empty,
+  vaultSchema,
+  permissions,
+  consentFlags,
+  saveConsent,
+  allowed,
+} from "@/lib/lbs/vault";
 import { calculate, type Result } from "@/lib/lbs/compute";
+import { relationText } from "@/lib/lbs/interpretation";
 import { topicText } from "@/lib/lbs/tuvi";
 import { Lines, TopicChooser } from "./reader";
 import { QuickInput } from "./bay-cach-nhap";
 
+export function ConsentSettings() {
+  const [flags, setFlags] = useState<Record<string, boolean>>({});
+  const [error, report] = useState("");
+  useEffect(() => {
+    try {
+      setFlags(consentFlags());
+    } catch {
+      report("Chưa đọc được quyền đã lưu.");
+    }
+  }, []);
+  return (
+    <section className="lbs-card">
+      <h2>Quyền trên máy này</h2>
+      <p>Đánh dấu để ghi nhớ đồng ý. Bỏ dấu để hỏi lại lần sau.</p>
+      {(Object.keys(permissions) as (keyof typeof permissions)[]).map(
+        (flag) => (
+          <label key={flag} className="lbs-check">
+            <input
+              type="checkbox"
+              checked={!!flags[flag]}
+              onChange={(e) => {
+                try {
+                  setFlags(saveConsent(flag, e.target.checked));
+                  report("");
+                } catch {
+                  report("Chưa lưu được thay đổi.");
+                }
+              }}
+            />
+            {permissions[flag]}
+          </label>
+        ),
+      )}
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
+}
 export function Profiles({
   vault,
   update,
@@ -23,6 +70,7 @@ export function Profiles({
   const [error, report] = useState("");
   const profiles = vault.profiles;
   function patch(id: string, newValues: Partial<Profile>) {
+    if (!allowed("store_profiles")) return;
     update({
       ...vault,
       profiles: profiles.map((p) => (p.id === id ? { ...p, ...newValues } : p)),
@@ -31,8 +79,30 @@ export function Profiles({
   async function read(file: File) {
     try {
       if (file.size > 2000000) throw Error();
-      const data = vaultSchema.parse(JSON.parse(await file.text()));
+      const input = JSON.parse(await file.text());
+      const data = vaultSchema.parse(input);
+      const single = input.kind === "profile";
+      if (single && (data.profiles.length !== 1 || data.innate_traits))
+        throw Error();
       for (const profile of data.profiles) await calculate(profile);
+      if (data.profiles.length && !allowed("store_profiles")) return;
+      if (data.innate_traits && !allowed("store_innate_traits")) return;
+      if (single) {
+        const [p] = data.profiles;
+        if (
+          profiles.some((v) => v.id === p.id) &&
+          !confirm("Thay hồ sơ trùng mã trên máy?")
+        )
+          return;
+        if (
+          update({
+            ...vault,
+            profiles: [p, ...profiles.filter((v) => v.id !== p.id)],
+          })
+        )
+          report("");
+        return;
+      }
       if (
         confirm("Thay kho trên máy bằng kho đã kiểm tra?") &&
         update({ ...data, vault_version: "1.5.0" })
@@ -120,7 +190,7 @@ export function Profiles({
         </p>
         <button
           onClick={() => {
-            if (confirm("Đồng ý xuất dữ liệu cá nhân thành tệp .lbs?"))
+            if (allowed("export_vault"))
               download(JSON.stringify(vault), "tinh-ban.lbs");
           }}
         >
@@ -166,7 +236,13 @@ export function Compare({
     <section className="lbs-card">
       <h1>So sánh lá số</h1>
       <TopicChooser value={topic} choose={set} />
-      <p>{topics[topic][2]}</p>
+      <h2>{topics[topic][0]}</h2>
+      <p>
+        {relationText(
+          results.flatMap((r) => (r.chart ? [r.chart] : [])),
+          topic,
+        )}
+      </p>
       <div className="lbs-columns">
         {results.map((r, i) => (
           <article key={r.profile.id}>

@@ -17,6 +17,9 @@ const cues =
   "khởi đầu|chủ động|lắng nghe|nuôi dưỡng|trật tự|học hỏi|lựa chọn|quyết tâm|kiên nhẫn|tĩnh tâm|thay đổi|công bằng|đổi góc nhìn|buông bỏ|cân bằng|giới hạn|xây lại|hy vọng|bất định|niềm vui|nhìn lại|hoàn thành".split(
     "|",
   );
+export function yearElement(year: number) {
+  return napAm[Math.floor(((year - 4) % 60) / 2)];
+}
 function sum(value: string) {
   return [...value].reduce((total, digit) => total + Number(digit), 0);
 }
@@ -147,8 +150,7 @@ export function reading(result: Result, id: string) {
     case "ngu-hanh": {
       const sun = sky(result);
       const { rows, balance } = pillars(result, sun.longitude);
-      const label =
-        "Nạp âm năm sinh · " + napAm[Math.floor(((lunar.year - 4) % 60) / 2)];
+      const label = "Nạp âm năm sinh · " + yearElement(lunar.year);
       return [
         ...(id === "bat-tu" ? rows : [label]),
         balance,

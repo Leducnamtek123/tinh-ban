@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { test, expect, type Page } from "@playwright/test";
 import { example } from "../lib/types";
 import { isBirth } from "../lib/birth-guard";
@@ -26,6 +27,9 @@ test("Vietnamese text, credentials and literal redaction", () => {
     "https://example.org/doc",
   );
   expect(() => cleanText("javascript:alert(1)")).toThrow();
+  expect(privateText("An ở cung Quan Lộc năm Canh Ngọ", "An")).toBe(
+    "[ẩn tên] ở cung Quan Lộc năm Canh Ngọ",
+  );
   expect(privateText("A+B và a+b", "A+B")).toBe("[ẩn tên] và [ẩn tên]");
 });
 async function quick(page: Page, text: string) {
@@ -251,4 +255,175 @@ test("self observation stores text choices only", async ({ page }) => {
   const saved = await page.evaluate(() => JSON.stringify(localStorage));
   expect(saved).toContain("Tròn");
   expect(saved).not.toContain("data:image");
+});
+
+test("a platform passkey gates saved profiles until device verification", async ({
+  page,
+  baseURL,
+}) => {
+  const origin = new URL(baseURL!);
+  origin.hostname = "localhost";
+  const session = await page.context().newCDPSession(page);
+  await session.send("WebAuthn.enable");
+  await session.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      protocol: "ctap2",
+      transport: "internal",
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+  await page.goto(new URL("/tai-khoan", origin).href);
+  await page.getByText("Bật khóa trang").click();
+  await page.getByText("Khóa ngay").click();
+  await expect(page.locator(".lbs-list")).toHaveCount(0);
+  await page.reload();
+  await page.getByText("Mở khóa", { exact: true }).click();
+  await page.getByText("Tắt khóa trang").click();
+  await expect(page.getByText("Bật khóa trang")).toBeVisible();
+  expect(
+    await page.evaluate(() => localStorage.getItem("tinh-ban:khoa-may")),
+  ).toBeNull();
+});
+test("OCR reads a synthetic birth date locally", async ({ page }) => {
+  await page.goto("/ho-so");
+  const posts: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST") posts.push(r.url());
+  });
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 900;
+    canvas.height = 155;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, 900, 155);
+    ctx.fillStyle = "black";
+    ctx.font = "56px Arial";
+    ctx.fillText("Ngày sinh 15/05/1990", 35, 100);
+    return canvas.toDataURL().split(",")[1];
+  });
+  await page.getByText("Nhập nhanh thông tin sinh").click();
+  await page
+    .locator("input[type=file]:visible, [role=dialog] input[type=file]")
+    .last()
+    .setInputFiles({
+      name: "test.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(base64, "base64"),
+    });
+  await page.getByText("Đọc chữ trên máy").click();
+  await expect(page.getByLabel("Nội dung nhập")).toHaveValue(/15\/05\/1990/, {
+    timeout: 12000,
+  });
+  await page.getByText("Xong", { exact: true }).click();
+  await expect(page.getByLabel("Ngày sinh", { exact: true })).toHaveValue(
+    "15/05/1990",
+  );
+  expect(posts).toEqual([]);
+});
+
+test("birth form expands on touch and applies changes after review", async ({
+  page,
+}) => {
+  await page.goto("/ho-so");
+  const name = page.getByLabel("Họ và tên");
+  await name.click();
+  const dialog = page.getByRole("dialog");
+  expect(
+    await dialog.evaluate((el) => el.clientHeight / window.innerHeight),
+  ).toBeGreaterThan(0.9);
+  await dialog.getByRole("textbox").fill("Mẫu Thử");
+  await dialog.getByText("Xong", { exact: true }).click();
+  await expect(name).toHaveValue("Mẫu Thử");
+});
+test("palace and overall readings, standalone private report", async ({
+  page,
+}) => {
+  await page.goto("/ho-so");
+  await page.getByText("Xem thử bằng dữ liệu mẫu").click();
+  await page.getByRole("button", { name: "Luận cung" }).click();
+  await page.getByText("Tổng quan mệnh cục").click();
+  for (const phrase of [
+    "Lộ Bàng Thổ",
+    "Phá Quân",
+    "Hỏa Tinh",
+    "Lai nhân cung Điền Trạch",
+    "Thân cư Tài Bạch",
+    "Mệnh tại Sửu · Thiên Cơ",
+  ])
+    await expect(page.locator(".lbs-card").first()).toContainText(phrase);
+  await page.getByRole("button", { name: "Ẩn tên" }).click();
+  await page.locator(".lbs-tools summary").click();
+  await page.getByRole("link", { name: "Luận giải và in" }).click();
+  await expect(page.locator(".lbs-report .board .cell")).toHaveCount(12);
+  await verifyWidth(page);
+  await page.locator(".lbs-tools summary").click();
+  const download = page.waitForEvent("download");
+  await page.getByText("Tải HTML").click();
+  const html = await readFile(await (await download).path(), "utf8");
+  expect(html).toContain("Lai nhân cung Điền Trạch");
+  expect(html).not.toContain("15/05/1990");
+  expect(html).not.toContain(example.name);
+  expect((await page.pdf({ format: "A4" })).length).toBeGreaterThan(10000);
+});
+test("exporting a single profile keeps every system and importing preserves existing profiles", async ({
+  page,
+}) => {
+  page.on("dialog", (d) => d.accept());
+  await page.goto("/ho-so");
+  await page.getByText("Xem thử bằng dữ liệu mẫu").click();
+  await page.locator(".lbs-tools summary").click();
+  const download = page.waitForEvent("download");
+  await page.getByText("Tải hồ sơ .lbs").click();
+  const file = await (await download).path();
+  const profile = JSON.parse(await readFile(file, "utf8")).profiles[0];
+  expect(Object.keys(profile.layer_1_baseline)).toEqual(
+    systems.map((s) => s[0]),
+  );
+  expect(profile.layer_1_baseline["tu-vi"].houses).toHaveLength(12);
+  for (const [id] of systems.slice(1))
+    expect(profile.layer_1_baseline[id].rows.length).toBeGreaterThan(0);
+  await page.goto("/ho-so?moi=1");
+  await page.getByText("Xem thử bằng dữ liệu mẫu").click();
+  await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
+  await page.goto("/ca-nhan");
+  await page.getByText(/Quản lý kho/).click();
+  await page.getByLabel("Nhập kho").setInputFiles(file);
+  await expect(page.locator(".lbs-person")).toHaveCount(2);
+  await expect(page.getByLabel(/Xuất hồ sơ hoặc kho/)).not.toBeChecked();
+});
+test("360 assistant reads the local chart with the installed backend or the offline reader", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(90000);
+  const { available } = await (await request.get("/api/lbs/assistant")).json();
+  await page.goto("/ho-so");
+  await page.getByText("Xem thử bằng dữ liệu mẫu").click();
+  const panel = page.locator(".lbs-help");
+  await panel.locator("summary").click();
+  if (available) await expect(panel).toContainText("Qwen");
+  await panel
+    .locator("textarea")
+    .fill("Cung Mệnh có chính tinh nào? Chỉ ghi tên chính tinh ở cung Mệnh.");
+  const post = available
+    ? page.waitForResponse(
+        (res) =>
+          res.url().endsWith("/api/lbs/assistant") &&
+          res.request().method() === "POST",
+        { timeout: 70000 },
+      )
+    : undefined;
+  await panel.getByText("Hỏi", { exact: true }).click();
+  if (post) {
+    const res = await post;
+    expect(res.status()).toBe(200);
+    expect(res.request().postData()).not.toContain(example.name);
+    expect(res.request().postData()).not.toContain("15/05/1990");
+    expect((await res.json()).answer).toContain("Thiên Cơ");
+  } else await expect(panel.getByRole("status")).toContainText("Trên máy");
+  await expect(panel.getByRole("status")).toContainText("Thiên Cơ");
 });

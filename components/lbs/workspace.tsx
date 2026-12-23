@@ -28,6 +28,8 @@ import { plain } from "@/lib/lbs/nhap-sinh";
 import {
   key,
   knowledgeKey,
+  allowed,
+  download,
   vaultSchema,
   documents,
   empty,
@@ -35,11 +37,13 @@ import {
   type Vault,
   type Documents,
 } from "@/lib/lbs/vault";
-import { Profiles, Compare } from "./profiles";
+import { Profiles, Compare, ConsentSettings } from "./profiles";
 import { Traits } from "./traits";
+import { DeviceGate, LockSettings, useDeviceLock } from "./device-lock";
 import { Library } from "./library";
 import { Birth360 } from "./birth";
 import { Guide } from "./guide";
+import { Report } from "./report";
 import { Diagram } from "./diagrams";
 import { TuVi, Lines } from "./reader";
 import { Assistant } from "./assistant";
@@ -64,6 +68,7 @@ let current: Result | undefined;
 let comparison: Result[] = [];
 let administrator = false;
 function Workspace() {
+  const device = useDeviceLock();
   const path = usePathname();
   const router = useRouter();
   const query = useSearchParams();
@@ -97,7 +102,12 @@ function Workspace() {
   );
   const relevant = references(docs, path === "/tu-soi" ? "traits" : system[0]);
   const needsTime = system[3] && !result?.chart;
-  const rows = result && !needsTime ? reading(result, system[0]) : [];
+  const rows =
+    result && !needsTime
+      ? reading(result, system[0]).filter(
+          (line) => !hidden || !line.startsWith("Âm lịch ·"),
+        )
+      : [];
   const title = pages.find(([href]) => path === href)?.[1] || "Tinh Bàn 360";
   const target = ["/ca-nhan", "/quan-tri", "/kien-thuc"].includes(path)
     ? ["/tai-khoan", "Tài khoản"]
@@ -170,7 +180,7 @@ function Workspace() {
         current = undefined;
         void load(fromBirth(entry.birth));
       } else if (current && !query.has("moi")) setResult(current);
-      else if (saved.profiles[0] && path === "/ho-so" && !query.has("moi"))
+      else if (saved.profiles[0] && section && !query.has("moi"))
         void load(saved.profiles[0], false);
     } catch {
       report("Không đọc được dữ liệu trên máy. Kiểm tra kho trước khi lưu.");
@@ -220,14 +230,47 @@ function Workspace() {
       return false;
     }
   }
+  function exportProfile() {
+    if (!result || !allowed("export_vault")) return;
+    const layer_1_baseline = Object.fromEntries(
+      systems.map(([id, , , needsHour]) => {
+        if (needsHour && !result.chart)
+          return [id, { status: "missing_birth_time" }];
+        if (id === "tu-vi" && result.chart) {
+          const { cuc, bodyHouse, destinyBranch, houses } = result.chart;
+          return [
+            id,
+            {
+              cuc,
+              bodyHouse,
+              destinyBranch,
+              houses: houses.map(
+                ({ title, branch, major, minor, transformations }) => ({
+                  title,
+                  branch,
+                  major,
+                  minor,
+                  transformations,
+                }),
+              ),
+            },
+          ];
+        }
+        return [id, { rows: reading(result, id) }];
+      }),
+    );
+    download(
+      JSON.stringify({
+        kind: "profile",
+        vault_version: "1.5.0",
+        profiles: [{ ...result.profile, layer_1_baseline }],
+        computed_at: new Date().toISOString(),
+      }),
+      "ho-so.lbs",
+    );
+  }
   function save() {
-    if (
-      !result ||
-      !confirm(
-        "Đồng ý lưu thông tin sinh và tùy chọn của hồ sơ này trên trình duyệt?",
-      )
-    )
-      return;
+    if (!result || !allowed("store_profiles")) return;
     const profile = result.profile;
     const old = vault.profiles.find((v) => v.id === profile.id);
     const saved = {
@@ -315,6 +358,7 @@ function Workspace() {
             </button>
             <button onClick={() => enter()}>Lập lá số mới</button>
             <Link href="/so-sanh">So sánh</Link>
+            <button onClick={exportProfile}>Tải hồ sơ .lbs</button>
             <Link
               href={"/luan-giai?xem=" + system[0] + (hidden ? "&an=1" : "")}
             >
@@ -376,7 +420,16 @@ function Workspace() {
               {profiles}
             </>
           )}
-          {section && result && (
+          {path === "/luan-giai" && result && !needsTime && (
+            <Report
+              result={result}
+              system={system}
+              rows={rows}
+              hidden={hidden}
+              hide={() => hide(!hidden)}
+            />
+          )}
+          {section && result && (path !== "/luan-giai" || needsTime) && (
             <>
               <section className="lbs-card">
                 <div className="lbs-row lbs-title">
@@ -440,7 +493,7 @@ function Workspace() {
                   <span>{total} cách xem</span>
                 </div>
                 <h2 className="lbs-print">{system[1]}</h2>
-                {result.difference && <p>{result.difference}</p>}
+                {!hidden && result.difference && <p>{result.difference}</p>}
                 {needsTime ? (
                   <>
                     <p>{system[1]} cần giờ sinh để tính.</p>
@@ -478,6 +531,7 @@ function Workspace() {
           ) : (
             (path === "/so-sanh" || path === "/ca-nhan") && profiles
           )}
+          {path === "/ca-nhan" && <ConsentSettings />}
           {path === "/tu-soi" && (
             <Traits
               initial={vault.innate_traits?.features || {}}
@@ -489,7 +543,7 @@ function Workspace() {
                 )
               }
               save={(features) => {
-                if (confirm("Đồng ý lưu lựa chọn bằng chữ tại máy?"))
+                if (allowed("store_innate_traits"))
                   update({
                     ...vault,
                     innate_traits: { storage: "text_choices_only", features },
@@ -516,6 +570,7 @@ function Workspace() {
                   <option value="admin">Quản trị</option>
                 </select>
               </label>
+              <LockSettings />
               <Link href="/ca-nhan">Hồ sơ của tôi</Link>
               <Link href="/kien-thuc">Thư viện kiến thức</Link>
               {admin && <Link href="/quan-tri">Quản trị</Link>}
@@ -528,6 +583,7 @@ function Workspace() {
                   current = undefined;
                   comparison = [];
                   administrator = false;
+                  if (device.enabled) device.lock();
                   router.push("/");
                 }}
               >
@@ -589,7 +645,8 @@ function Workspace() {
             <p>
               {online ? "Có mạng" : "Ngoại tuyến"} ·{" "}
               {offline ? "Đã tải bản ngoại tuyến" : "Chưa sẵn sàng ngoại tuyến"}{" "}
-              · {vault.profiles.length} hồ sơ · {docs.length} tài liệu · {total}{" "}
+              · Khóa trang {device.enabled ? "đang bật" : "đang tắt"} ·{" "}
+              {vault.profiles.length} hồ sơ · {docs.length} tài liệu · {total}{" "}
               cách xem
             </p>
           ) : popup === "Trợ lý" ? (
@@ -623,7 +680,9 @@ function Workspace() {
 export default function Screen() {
   return (
     <Suspense fallback={<p>Đang mở Tinh Bàn…</p>}>
-      <Workspace />
+      <DeviceGate>
+        <Workspace />
+      </DeviceGate>
     </Suspense>
   );
 }

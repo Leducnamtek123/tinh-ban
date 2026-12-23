@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { systems } from "@/lib/lbs/systems";
 import { cleanText, type Documents } from "@/lib/lbs/vault";
-import { QuickInput } from "./bay-cach-nhap";
+import { QuickInput, useExpandedField } from "./bay-cach-nhap";
 
 export function Library({
   docs,
@@ -13,6 +13,7 @@ export function Library({
   update: (docs: Documents) => boolean;
   admin: boolean;
 }) {
+  const expanded = useExpandedField();
   const [shared, change] = useState(false);
   const [scope, setScope] = useState("all");
   const [draft, write] = useState("");
@@ -50,7 +51,15 @@ export function Library({
               </option>
             ))}
           </select>
+          {expanded.dialog}
           <textarea
+            onClick={() =>
+              expanded.open({
+                label: "Tài liệu",
+                initial: draft,
+                onText: write,
+              })
+            }
             aria-label="Tài liệu"
             value={draft}
             onChange={(e) => write(e.target.value)}

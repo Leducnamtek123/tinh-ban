@@ -13,7 +13,7 @@ import {
 import { hours, formatDate } from "@/lib/types";
 import { calculate, type Result } from "@/lib/lbs/compute";
 import { extractBirth } from "@/lib/lbs/nhap-sinh";
-import { QuickInput } from "./bay-cach-nhap";
+import { QuickInput, useExpandedField } from "./bay-cach-nhap";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
 
 export function Birth360({
@@ -25,6 +25,7 @@ export function Birth360({
   initial?: string;
   onRead: (result: Result) => void;
 }) {
+  const expanded = useExpandedField();
   const b = previous?.birth;
   const [name, setName] = useState(b?.name || "");
   const [date, setDate] = useState(b ? formatDate(b) : "");
@@ -120,6 +121,7 @@ export function Birth360({
         purpose="birth"
         onText={fill}
       />
+      {expanded.dialog}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -133,6 +135,13 @@ export function Birth360({
               placeholder="Tùy chọn"
               maxLength={80}
               value={name}
+              onClick={() =>
+                expanded.open({
+                  label: "Họ và tên",
+                  initial: name,
+                  onText: (v) => setName(v.slice(0, 80)),
+                })
+              }
               onChange={(e) => setName(e.target.value)}
             />
           </label>
@@ -154,6 +163,14 @@ export function Birth360({
               required
               placeholder="Ngày/tháng/năm"
               value={date}
+              onClick={() =>
+                expanded.open({
+                  label: "Ngày sinh",
+                  initial: date,
+                  onText: (v) =>
+                    setDate(extractBirth(v).date?.slice(1, 4).join("/") || v),
+                })
+              }
               onChange={(e) => setDate(e.target.value)}
             />
           </label>
@@ -226,6 +243,13 @@ export function Birth360({
               maxLength={80}
               placeholder="Tùy chọn"
               value={place}
+              onClick={() =>
+                expanded.open({
+                  label: "Nơi sinh",
+                  initial: place,
+                  onText: (v) => setPlace(v.slice(0, 80)),
+                })
+              }
               onChange={(e) => setPlace(e.target.value)}
             />
             <datalist id="places">

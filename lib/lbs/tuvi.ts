@@ -1,6 +1,7 @@
 import type { Chart, House } from "../types";
 import type { Result } from "./compute";
 import { branches, stems, topics } from "./systems";
+import { overview, palaceReading, originPalace } from "./interpretation";
 import { excluded } from "./ai-bridge";
 export function changes(result: Result, stem: number) {
   const houses = result.chart?.houses || [];
@@ -32,13 +33,10 @@ export function schoolReading(result: Result, house: House) {
       "Nam phái và Vân Đằng dùng chung quy tắc an sao.",
       ...all.flatMap((h) => h.transformations.map((t) => h.title + " · " + t)),
     ];
+  const origin = originPalace(chart);
   const source =
-    school === "kham_thien"
-      ? all
-          .filter(
-            (h) => h.stemBranch.split(" ")[0] === chart.yearName.split(" ")[0],
-          )
-          .map((h) => "Trùng can năm sinh · " + h.title)
+    school === "kham_thien" && origin
+      ? ["Lai nhân cung " + origin.title + " · " + origin.stemBranch]
       : [];
   return [
     ...source,
@@ -77,7 +75,7 @@ export function topicText(chart: Chart, index: number) {
       (house.major.join(", ") || "Vô chính diệu"),
     ...(theme
       ? theme.insights.map((i) => i.heading + ". " + i.text)
-      : [house.reading]),
+      : palaceReading(chart, house)),
     prompt,
   ];
 }
@@ -129,13 +127,14 @@ export function chapters(result: Result) {
         h.transformations.map((v) => h.title + " · " + v),
       ),
     },
+    { title: "Tổng quan mệnh cục", lines: overview(chart) },
     ...chart.houses
       .filter((h) => !excluded.includes(h.title))
       .map((h) => ({
         title: h.title,
         lines: [
           h.stemBranch + " · " + (h.major.join(", ") || "Vô chính diệu"),
-          h.reading,
+          ...palaceReading(chart, h),
           "Phụ tinh · " + h.minor.join(", "),
           ...h.transformations,
           "Đại vận theo tuổi âm",
@@ -188,6 +187,21 @@ export function chapters(result: Result) {
             chart.houses[(monthStart + i) % 12].title,
         ),
       ],
+    },
+    {
+      title: "Sáu trục đối cung",
+      lines: chart.houses
+        .slice(0, 6)
+        .map(
+          (h, i) =>
+            h.title +
+            " tại " +
+            h.branch +
+            " ↔ " +
+            chart.houses[i + 6].title +
+            " tại " +
+            chart.houses[i + 6].branch,
+        ),
     },
     ...topics.map(([title], i) => ({ title, lines: topicText(chart, i) })),
     {

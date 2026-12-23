@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "wasm": "cargo build --locked --release --target wasm32-unknown-unknown --manifest-path engine-wasm/Cargo.toml && node -e \"require('fs').copyFileSync('engine-wasm/target/wasm32-unknown-unknown/release/tinh_ban_web.wasm','public/tinh-ban.wasm')\"",
+    "wasm": "node scripts/ocr.mjs && cargo build --locked --release --target wasm32-unknown-unknown --manifest-path engine-wasm/Cargo.toml && node -e \"require('fs').copyFileSync('engine-wasm/target/wasm32-unknown-unknown/release/tinh_ban_web.wasm','public/tinh-ban.wasm')\"",
     "predev": "npm run wasm",
     "dev": "cargo run --quiet --release --locked --manifest-path engine/Cargo.toml -- dev",
     "postbuild": "node scripts/offline.mjs",
@@ -20,6 +20,7 @@
     "@fontsource/be-vietnam-pro": "^5.3.1",
     "@fontsource/lora": "^5.3.1",
     "@tailwindcss/postcss": "^4",
+    "@tesseract.js-data/vie": "^1.0.0",
     "astronomy-engine": "^2.1.19",
     "class-variance-authority": "latest",
     "clsx": "latest",
@@ -31,6 +32,7 @@
     "react-dom": "19.3.1",
     "tailwind-merge": "latest",
     "tailwindcss": "^4",
+    "tesseract.js": "^7.0.0",
     "three": "latest",
     "zod": "4.6.7"
   },

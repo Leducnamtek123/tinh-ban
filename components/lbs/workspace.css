@@ -598,3 +598,47 @@ body:has(.lbs) :is(.site-mast, .site-foot) {
     display: none;
   }
 }
+
+.lbs-report ol {
+  list-style: decimal;
+  padding-inline-start: 24px;
+  columns: 2;
+}
+.lbs-report article {
+  scroll-margin-top: 68px;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  margin-top: 18px;
+}
+.lbs-report header {
+  padding: 16px;
+  background: var(--muted);
+}
+.lbs-report li {
+  break-inside: avoid;
+  padding-bottom: 4px;
+}
+.lbs-report a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media print {
+  .lbs-report article {
+    break-inside: avoid;
+  }
+  .lbs-report header {
+    break-after: page;
+  }
+  .lbs-report article:first-of-type {
+    break-after: page;
+  }
+  .lbs-report h2 {
+    break-after: avoid;
+  }
+  .lbs-report .board-scroll {
+    break-inside: avoid;
+  }
+  .lbs-report .board-scroll .board {
+    grid-template-rows: repeat(4, minmax(130px, auto));
+  }
+}

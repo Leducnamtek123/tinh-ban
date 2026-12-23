@@ -11,6 +11,8 @@ import {
   SwitchCamera,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
+import { allowed } from "@/lib/lbs/vault";
+import { recognizeText } from "@/lib/lbs/ocr";
 import { analyze, bridge } from "@/lib/lbs/ai-bridge";
 
 const ways = [
@@ -54,16 +56,38 @@ export function QuickInput({
         {label}
       </button>
       {open && (
-        <DialogContent className="lbs-popup" aria-describedby={undefined}>
-          <DialogTitle>{label}</DialogTitle>
-          <Composer
-            {...{ onText, purpose, codes, onPhoto, initial }}
-            close={() => show(false)}
-          />
-        </DialogContent>
+        <Editor
+          {...{ label, onText, purpose, codes, onPhoto, initial }}
+          close={() => show(false)}
+        />
       )}
     </Dialog>
   );
+}
+function Editor({ label, ...props }: Props & { close: () => void }) {
+  return (
+    <DialogContent className="lbs-popup" aria-describedby={undefined}>
+      <DialogTitle>{label}</DialogTitle>
+      <Composer {...props} />
+    </DialogContent>
+  );
+}
+export function useExpandedField() {
+  const [editing, set] = useState<Props>();
+  function open(props: Props) {
+    if (window.matchMedia("(max-width: 820px)").matches) set(props);
+  }
+  const dialog = (
+    <Dialog
+      open={!!editing}
+      onOpenChange={(value) => {
+        if (!value) set(undefined);
+      }}
+    >
+      {editing && <Editor {...editing} close={() => set(undefined)} />}
+    </Dialog>
+  );
+  return { open, dialog };
 }
 function Composer({
   onText,
@@ -85,11 +109,13 @@ function Composer({
   const file = useRef<HTMLInputElement>(null);
   const speech = useRef<Speech | null>(null);
   const alive = useRef(true);
+  const reading = useRef<AbortController | null>(null);
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
       speech.current?.abort();
+      reading.current?.abort();
     };
   }, []);
   useEffect(
@@ -218,13 +244,27 @@ function Composer({
     activate(false);
     play("");
   }
+  async function readLocally() {
+    report("");
+    wait(true);
+    const controller = new AbortController();
+    reading.current = controller;
+    try {
+      const text = await recognizeText(image, controller.signal);
+      if (alive.current) write(text);
+    } catch {
+      if (alive.current)
+        report("Chưa đọc được chữ. Hãy chọn ảnh rõ hơn hoặc nhập tay.");
+    } finally {
+      if (alive.current) wait(false);
+    }
+  }
   async function send() {
     if (!bridge()) {
       report("Chưa kết nối AI. Hãy điền tay hoặc dùng tệp chữ.");
       return;
     }
-    if (!confirm("Đồng ý gửi ảnh này một lần cho trợ lý AI để đọc thông tin?"))
-      return;
+    if (!allowed("analyze_photo_with_ai")) return;
     wait(true);
     try {
       const text = await analyze(image, purpose, codes);
@@ -249,7 +289,12 @@ function Composer({
       />
       <div className="lbs-ways">
         {ways.map(([name, Icon], i) => (
-          <button type="button" key={name} onClick={() => choose(i)}>
+          <button
+            type="button"
+            disabled={busy}
+            key={name}
+            onClick={() => choose(i)}
+          >
             <Icon size={17} />
             {listening && i === 1 ? "Dừng nghe" : name}
           </button>
@@ -274,9 +319,16 @@ function Composer({
       {image && (
         <>
           <img alt="Ảnh vừa chọn" src={image} />
-          <button type="button" disabled={busy} onClick={send}>
-            {busy ? "Đang đọc…" : "Đọc ảnh bằng AI"}
-          </button>
+          {purpose !== "trait" && (
+            <button type="button" disabled={busy} onClick={readLocally}>
+              {busy ? "Đang đọc…" : "Đọc chữ trên máy"}
+            </button>
+          )}
+          {bridge() && (
+            <button type="button" disabled={busy} onClick={send}>
+              {busy ? "Đang đọc…" : "Đọc ảnh bằng AI"}
+            </button>
+          )}
         </>
       )}
       <textarea

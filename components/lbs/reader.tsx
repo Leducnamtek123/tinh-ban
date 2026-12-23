@@ -12,6 +12,7 @@ import {
   topicText,
 } from "@/lib/lbs/tuvi";
 import { topics, schools, branches, stems } from "@/lib/lbs/systems";
+import { overview, palaceReading } from "@/lib/lbs/interpretation";
 import { excluded } from "@/lib/lbs/ai-bridge";
 import type { Result } from "@/lib/lbs/compute";
 import type { Profile } from "@/lib/lbs/systems";
@@ -166,6 +167,7 @@ export function TuVi({
   const profile = result.profile;
   const [selected, pick] = useState("Mệnh");
   const house = chart.houses.find((h) => h.title === selected)!;
+  const [general, readGeneral] = useState(false);
   const [book, showBook] = useState(false);
   const [tab, select] = useState(0);
   const [topic, choose] = useState(0);
@@ -304,6 +306,7 @@ export function TuVi({
               selected={selected}
               hidden={hidden}
               onSelect={(v) => {
+                readGeneral(false);
                 pick(v);
                 select(1);
               }}
@@ -318,24 +321,40 @@ export function TuVi({
       )}
       {tab === 1 && (
         <>
-          <select
-            aria-label="Cung cần đọc"
-            value={selected}
-            onChange={(e) => pick(e.target.value)}
-          >
-            {chart.houses.map((h) => (
-              <option key={h.title}>{h.title}</option>
-            ))}
-          </select>
-          <h2>
-            {house.title} · {house.stemBranch}
-          </h2>
-          <p>
-            {[...house.major, ...house.minor, ...house.transformations].join(
-              " · ",
-            )}
-          </p>
-          <p>{house.reading}</p>
+          <div className="lbs-row">
+            <button aria-pressed={!general} onClick={() => readGeneral(false)}>
+              Theo cung
+            </button>
+            <button aria-pressed={general} onClick={() => readGeneral(true)}>
+              Tổng quan mệnh cục
+            </button>
+          </div>
+          {general ? (
+            <Lines lines={overview(chart)} />
+          ) : (
+            <>
+              <select
+                aria-label="Cung cần đọc"
+                value={selected}
+                onChange={(e) => pick(e.target.value)}
+              >
+                {chart.houses.map((h) => (
+                  <option key={h.title}>{h.title}</option>
+                ))}
+              </select>
+              <h2>
+                {house.title} · {house.stemBranch}
+              </h2>
+              <p>
+                {[
+                  ...house.major,
+                  ...house.minor,
+                  ...house.transformations,
+                ].join(" · ")}
+              </p>
+              <Lines lines={palaceReading(chart, house)} />
+            </>
+          )}
           <button onClick={() => select(0)}>Về thiên bàn</button>
         </>
       )}

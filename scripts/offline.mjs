@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 
 const build = (await readFile(".next/BUILD_ID", "utf8")).trim();
 const pages = [
@@ -12,6 +12,7 @@ const pages = [
   "/tu-soi",
 ];
 const files = new Set(["/tinh-ban.wasm", "/manifest.webmanifest", "/icon.svg"]);
+for (const file of await readdir("public/ocr")) files.add("/ocr/" + file);
 for (const page of pages) {
   const html = await readFile(".next/server/app" + page + ".html", "utf8");
   for (const match of html.matchAll(
