@@ -5,6 +5,8 @@ const key = "tinh-ban:phien:v1";
 
 async function restore(page: Page, data: unknown) {
   await page.goto("/la-so");
+  // Hydrate before seeding storage so only the reload consumes the mocked outage.
+  await page.locator(".empty a, #thien-ban").first().waitFor();
   await page.evaluate(
     ([id, json]) => sessionStorage.setItem(id, json),
     [key, JSON.stringify(data)],

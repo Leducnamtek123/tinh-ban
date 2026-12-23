@@ -74,6 +74,9 @@ fn pair(s: i32, b: i32) -> String {
     format!("{} {}", CAN[s.rem_euclid(10) as usize], CHI[ring(b)])
 }
 pub fn make(b: Birth) -> Result<Chart, String> {
+    make_at::<7>(b)
+}
+pub fn make_at<const UTC: u8>(b: Birth) -> Result<Chart, String> {
     if !["nam", "nu"].contains(&b.gender.as_str())
         || !["solar", "lunar"].contains(&b.calendar.as_str())
         || !(0..12).contains(&b.hour)
@@ -85,7 +88,7 @@ pub fn make(b: Birth) -> Result<Chart, String> {
     if b.calendar == "solar" && b.leap {
         return Err("Chỉ chọn tháng nhuận khi nhập âm lịch.".into());
     }
-    let (solar, lunar) = convert(
+    let (solar, lunar) = convert::<UTC>(
         Date {
             day: b.day,
             month: b.month,
@@ -180,6 +183,10 @@ pub fn make(b: Birth) -> Result<Chart, String> {
                     .transformations
                     .push(format!("{} · {}", star, MARKS[index]));
             }
+        }
+        if matches!(houses[i].title, "Tật Ách" | "Tử Tức") {
+            houses[i].reading = "Cung này chỉ hiển thị vị trí sao.".into();
+            continue;
         }
         let names = houses[i]
             .major

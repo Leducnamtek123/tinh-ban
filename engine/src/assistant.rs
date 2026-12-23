@@ -46,6 +46,9 @@ pub fn prepare(body: &[u8]) -> Result<Value, String> {
     let mut facts = Vec::<String>::new();
     let mut sources = serde_json::Map::new();
     for (i, h) in chart.houses.iter().enumerate() {
+        if matches!(h.title, "Tật Ách" | "Tử Tức") {
+            continue;
+        }
         let mut add = |prefix: &str, role: &'static str, stars: Vec<String>, summary: String| {
             let id = format!("{}{i}", prefix);
             facts.push(format!("[{id}] {} tại {}. {summary}", h.title, h.branch));

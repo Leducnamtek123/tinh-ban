@@ -1,6 +1,5 @@
 use serde::Serialize;
 
-const ZONE: f64 = 7.0 / 24.0;
 const SYNODIC: f64 = 29.530588853;
 const EPOCH: f64 = 2415021.076998695;
 fn sin(deg: f64) -> f64 {
@@ -40,8 +39,8 @@ fn civil(j: i32) -> Date {
         year: 100 * b + d - 4800 + m / 10,
     }
 }
-// Meeus mean lunation with periodic corrections, converted to civil midnight in UTC+7.
-fn moon(k: i32) -> i32 {
+// Meeus mean lunation with periodic corrections, converted to civil midnight at the selected meridian.
+fn moon<const UTC: u8>(k: i32) -> i32 {
     let k = k as f64;
     let t = k / 1236.85;
     let t2 = t * t;
@@ -67,10 +66,10 @@ fn moon(k: i32) -> i32 {
     } else {
         -0.000278 + 0.000265 * t + 0.000262 * t2
     };
-    (mean + corr - dt + 0.5 + ZONE).floor() as i32
+    (mean + corr - dt + 0.5 + (UTC as f64 / 24.0)).floor() as i32
 }
-fn sector(day: i32) -> i32 {
-    let t = (day as f64 - 2451545.5 - ZONE) / 36525.0;
+fn sector<const UTC: u8>(day: i32) -> i32 {
+    let t = (day as f64 - 2451545.5 - (UTC as f64 / 24.0)) / 36525.0;
     let t2 = t * t;
     let m = 357.52910 + 35999.05030 * t - 0.0001559 * t2 - 0.00000048 * t * t2;
     let mean = 280.46645 + 36000.76983 * t + 0.0003032 * t2;
@@ -80,20 +79,20 @@ fn sector(day: i32) -> i32 {
         + 0.000290 * sin(3.0 * m);
     (l.rem_euclid(360.0) / 30.0).floor() as i32
 }
-fn winter_month(year: i32) -> i32 {
+fn winter_month<const UTC: u8>(year: i32) -> i32 {
     let end = julian(Date {
         day: 31,
         month: 12,
         year,
     });
     let mut k = ((end as f64 - EPOCH) / SYNODIC).floor() as i32;
-    while moon(k + 1) <= end {
+    while moon::<UTC>(k + 1) <= end {
         k += 1
     }
-    while moon(k) > end {
+    while moon::<UTC>(k) > end {
         k -= 1
     }
-    if sector(moon(k)) >= 9 {
+    if sector::<UTC>(moon::<UTC>(k)) >= 9 {
         k - 1
     } else {
         k
@@ -106,17 +105,20 @@ struct Month {
     start: i32,
     end: i32,
 }
-fn winter_cycle(year: i32) -> Vec<Month> {
-    let first = winter_month(year);
-    let last = winter_month(year + 1);
+fn winter_cycle<const UTC: u8>(year: i32) -> Vec<Month> {
+    let first = winter_month::<UTC>(year);
+    let last = winter_month::<UTC>(year + 1);
     let mut number = 11;
     let mut label_year = year;
     let mut inserted = false;
     (first..last)
         .map(|k| {
-            let start = moon(k);
-            let end = moon(k + 1);
-            let leap = last - first == 13 && k > first && !inserted && sector(start) == sector(end);
+            let start = moon::<UTC>(k);
+            let end = moon::<UTC>(k + 1);
+            let leap = last - first == 13
+                && k > first
+                && !inserted
+                && sector::<UTC>(start) == sector::<UTC>(end);
             if leap {
                 inserted = true
             } else if k != first {
@@ -135,7 +137,11 @@ fn winter_cycle(year: i32) -> Vec<Month> {
         })
         .collect()
 }
-pub fn convert(d: Date, is_lunar: bool, leap: bool) -> Result<(Date, Lunar), String> {
+pub fn convert<const UTC: u8>(
+    d: Date,
+    is_lunar: bool,
+    leap: bool,
+) -> Result<(Date, Lunar), String> {
     if !(1900..=2099).contains(&d.year)
         || !(1..=12).contains(&d.month)
         || !(1..=31).contains(&d.day)
@@ -146,9 +152,9 @@ pub fn convert(d: Date, is_lunar: bool, leap: bool) -> Result<(Date, Lunar), Str
     if !is_lunar && civil(j) != d {
         return Err("Ngày dương lịch này không tồn tại. Vui lòng kiểm tra lại.".into());
     }
-    let months = winter_cycle(d.year - 1)
+    let months = winter_cycle::<UTC>(d.year - 1)
         .into_iter()
-        .chain(winter_cycle(d.year));
+        .chain(winter_cycle::<UTC>(d.year));
     for m in months {
         if is_lunar && (m.year, m.month, m.leap) == (d.year, d.month, leap) {
             if d.day > m.end - m.start {
@@ -198,10 +204,10 @@ mod tests {
                 month: m,
                 year: y,
             };
-            let (_, a) = convert(input, false, false).unwrap();
+            let (_, a) = convert::<7>(input, false, false).unwrap();
             assert_eq!((a.day, a.month, a.year, a.leap), (ld, lm, ly, l));
             assert_eq!(
-                convert(
+                convert::<7>(
                     Date {
                         day: ld,
                         month: lm,
@@ -218,7 +224,7 @@ mod tests {
     }
     #[test]
     fn reject_invalid() {
-        assert!(convert(
+        assert!(convert::<7>(
             Date {
                 day: 31,
                 month: 4,
@@ -228,7 +234,7 @@ mod tests {
             false
         )
         .is_err());
-        assert!(convert(
+        assert!(convert::<7>(
             Date {
                 day: 1,
                 month: 1,
@@ -242,7 +248,7 @@ mod tests {
     #[test]
     fn all_winter_cycles_have_contiguous_months() {
         for year in 1899..=2099 {
-            let months = winter_cycle(year);
+            let months = winter_cycle::<7>(year);
             assert!([12, 13].contains(&months.len()));
             assert_eq!(months.iter().filter(|m| m.leap).count(), months.len() - 12);
             for m in months {
@@ -252,13 +258,13 @@ mod tests {
                     if !(1900..=2099).contains(&solar.year) || !(1900..=2099).contains(&m.year) {
                         continue;
                     }
-                    let (_, lunar) = convert(solar, false, false).unwrap();
+                    let (_, lunar) = convert::<7>(solar, false, false).unwrap();
                     assert_eq!(
                         (lunar.year, lunar.month, lunar.day, lunar.leap),
                         (m.year, m.month, j - m.start + 1, m.leap)
                     );
                     assert_eq!(
-                        convert(
+                        convert::<7>(
                             Date {
                                 day: lunar.day,
                                 month: lunar.month,

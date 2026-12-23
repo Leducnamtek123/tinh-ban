@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { prepare } from "@/lib/lbs/entry";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -136,6 +137,13 @@ export function ChartReader({
           </Button>
         </div>
       </div>
+      <Link
+        className="quick-entry"
+        href="/ho-so"
+        onClick={() => prepare({ birth })}
+      >
+        Xem hồ sơ 360 <ArrowRight size={15} />
+      </Link>
       {chart.themes?.length > 0 && (
         <FolioReadings
           themes={chart.themes}
@@ -149,7 +157,7 @@ export function ChartReader({
             <h2>Thiên bàn 12 cung</h2>
             <span>Năm xem {chart.viewYear}</span>
           </div>
-          <p className="board-pan-note">Vuốt ngang để đọc đủ bốn cột.</p>
+
           <div
             className="board-scroll"
             tabIndex={0}

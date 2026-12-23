@@ -1,4 +1,6 @@
 "use client";
+import { privateText } from "@/lib/lbs/ai-bridge";
+import { QuickInput } from "../lbs/bay-cach-nhap";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
@@ -57,7 +59,12 @@ export function ChartChat({
     }
     const user: Turn = { role: "user", content: text },
       history = [...clean, user];
-    const messages = chatHistory(history);
+    const messages = chatHistory(
+      history.map((turn) => ({
+        ...turn,
+        content: privateText(turn.content, birth.name),
+      })),
+    );
     const control = new AbortController();
     request.current = control;
     follow.current = true;
@@ -238,6 +245,11 @@ export function ChartChat({
           {turns.at(-1)?.next} <ArrowUpRight size={13} />
         </button>
       )}
+      <QuickInput
+        label="Nhập câu hỏi"
+        initial={draft}
+        onText={(v) => setDraft(Array.from(v).slice(0, questionLimit).join(""))}
+      />
       <form
         noValidate
         className="chat-compose"

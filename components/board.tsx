@@ -2,7 +2,7 @@ import { HouseInscription } from "./house-inscription";
 import { BoardLinks } from "./board-links";
 import { formatDate, type Chart } from "@/lib/types";
 // Traditional Vietnamese board: Tỵ–Thân across the top; Tý and Sửu across the bottom.
-const position = [
+export const position = [
   [4, 3],
   [4, 2],
   [4, 1],
@@ -22,11 +22,13 @@ export function Board({
   hidden = false,
   selected,
   onSelect,
+  annotations,
 }: {
   chart: Chart;
   small?: boolean;
   hidden?: boolean;
   selected?: string;
+  annotations?: string[][];
   onSelect?: (name: string) => void;
 }) {
   const picked = chart.houses.findIndex((h) => h.title === selected);
@@ -38,7 +40,14 @@ export function Board({
       {chart.houses.map((h, i) => {
         const [row, col] = position[i];
         const bits = !small ? (
-          <HouseInscription h={h} />
+          <>
+            <HouseInscription h={h} />
+            {annotations?.[i]?.map((text) => (
+              <span className="lbs-mark" key={text}>
+                {text}
+              </span>
+            ))}
+          </>
         ) : (
           <>
             <span className="cell-meta">

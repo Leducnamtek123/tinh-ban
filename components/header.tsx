@@ -10,6 +10,7 @@ import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
 const links = [
   { href: "/", label: "Lập lá số" },
+  { href: "/ho-so", label: "Tinh Bàn 360" },
   { href: "/huong-dan", label: "Hướng dẫn" },
   { href: "/thu-vien", label: "Thư viện" },
 ];

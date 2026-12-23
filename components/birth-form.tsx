@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { QuickInput } from "./lbs/bay-cach-nhap";
+import { prepare } from "@/lib/lbs/entry";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -182,7 +184,14 @@ export function BirthForm() {
           </SectionIcon>
           <div>
             <h2>Thông tin lập lá số</h2>
-            <p>Điền thông tin khai sinh của bạn.</p>
+            <QuickInput
+              label="Nhập nhanh thông tin sinh · 360"
+              purpose="birth"
+              onText={(text) => {
+                prepare({ text });
+                router.push("/ho-so?moi=1");
+              }}
+            />
           </div>
         </div>
         <form noValidate onSubmit={submit}>

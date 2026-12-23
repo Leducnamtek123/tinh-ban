@@ -5,6 +5,7 @@ import "./sky.css";
 import "./ink.css";
 import "./atlas.css";
 import "./chrome.css";
+import "@/components/lbs/shared.css";
 import { MusicProvider } from "@/components/music/player";
 import { SkyMotionProvider } from "@/components/sky/motion";
 import { SkyBackdrop } from "@/components/sky/backdrop";

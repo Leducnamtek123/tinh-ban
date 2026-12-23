@@ -7,3 +7,6 @@ next-env.d.ts
 .env*
 test-results/
 playwright-report/
+engine-wasm/target/
+public/tinh-ban.wasm
+public/360-sw.js
