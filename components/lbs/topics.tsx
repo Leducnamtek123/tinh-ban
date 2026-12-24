@@ -80,12 +80,20 @@ export function Topics({ result }: { result: Result }) {
   ];
   const packet = goiChoAi({
     nhan: topic.ten + " · " + current.ten,
-    muc: sections.map(({ title, items }, i) => ({
-      muc: (i < 2 ? current.ten : topic.ten) + " · " + title,
-      dong: items.map(
-        (item) => item.text + " — " + item.vi + " (" + item.nguon + ")",
-      ),
-    })),
+    muc: [
+      ...sections.map(({ title, items }, i) => ({
+        muc: (i < 2 ? current.ten : topic.ten) + " · " + title,
+        dong: items.map(
+          (item) => item.text + " — " + item.vi + " (" + item.nguon + ")",
+        ),
+      })),
+      ...perspectives.map((v) => ({
+        muc: v.title,
+        dong: v.missing
+          ? ["Chưa tính"]
+          : [v.tryIt, v.avoid && "Không nên · " + v.avoid, v.evidence],
+      })),
+    ],
     tep: consent ? files : [],
     ranhDo: boundaries,
     khongDeCap: avoid,
@@ -309,10 +317,24 @@ export function Topics({ result }: { result: Result }) {
                         scope: "all",
                         active: true,
                         shared: false,
-                        text: deBaiTuGoi(packet, 6000),
+                        text: deBaiTuGoi(
+                          { ...packet, ranh_do: [], khong_de_cap: [] },
+                          6000 -
+                            boundaries.join("\n").length -
+                            avoid.join("\n").length -
+                            60,
+                        ),
                       },
                     ],
                     packet.muc.flatMap((m) => m.dong),
+                    false,
+                    "tu-vi",
+                    [
+                      "Lằn ranh đỏ",
+                      ...boundaries,
+                      "Chủ đề không đề cập",
+                      ...avoid,
+                    ],
                   ),
                 );
               } finally {

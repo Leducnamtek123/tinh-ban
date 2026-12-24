@@ -2,9 +2,19 @@
 import { useEffect, useState } from "react";
 import { dieuPhoi, type KetQuaDieuPhoi } from "@/lib/lbs/selection";
 import { aiDangDung } from "@/lib/lbs/management";
+import { bridge, answer } from "@/lib/lbs/ai-bridge";
+import type { Result } from "@/lib/lbs/compute";
+import { docTrangThai } from "@/lib/lbs/staff";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
-export function SelectionHelp({ slug }: { slug: string }) {
+export function SelectionHelp({
+  slug,
+  result,
+}: {
+  slug: string;
+  result?: Result;
+}) {
+  const [busy, request] = useState("");
   const [text, select] = useState("");
   const [data, show] = useState<KetQuaDieuPhoi | null>(null);
   useEffect(() => {
@@ -12,8 +22,10 @@ export function SelectionHelp({ slug }: { slug: string }) {
       const selection = window.getSelection();
       const target = selection?.anchorNode?.parentElement;
       select(
-        target?.closest(".lbs-reading,.lbs-report,.advice,.lbs-knowledge") &&
-          !target.closest("input,textarea")
+        target?.closest(".lbs-content") &&
+          !target.closest(
+            "input,textarea,.lbs-profiles,.lbs-birth,.admin-tools,.lbs-title,pre",
+          )
           ? (selection?.toString().trim().slice(0, 1200) ?? "")
           : "",
       );
@@ -43,9 +55,9 @@ export function SelectionHelp({ slug }: { slug: string }) {
           }}
         >
           <DialogContent className="lbs-popup" aria-describedby={undefined}>
-            <DialogTitle>Giải nghĩa trên máy</DialogTitle>
+            <DialogTitle>Giải nghĩa đoạn đã chọn</DialogTitle>
             <p>{data.canhBao || data.tomTat}</p>
-            {aiDangDung()
+            {aiDangDung() || data.canhBao
               ? data.thuatNgu.map((term) => (
                   <p key={term.id}>
                     {term.ten} · {term.nghia}
@@ -53,8 +65,59 @@ export function SelectionHelp({ slug }: { slug: string }) {
                 ))
               : data.traLoi.map((item) => (
                   <section key={item.ai.ma}>
-                    <h3>{item.ai.ten} · mẫu</h3>
+                    <h3>
+                      {item.ai.ten}
+                      {item.mau && " · mẫu"}
+                    </h3>
                     <p>{item.tra}</p>
+                    {item.mau &&
+                      result &&
+                      bridge() &&
+                      !docTrangThai()[item.ai.ma]?.dung && (
+                        <Button
+                          disabled={!!busy}
+                          onClick={async () => {
+                            request(item.ai.ma);
+                            try {
+                              const tra = await answer(
+                                "Giải thích đoạn này theo chuyên môn của bạn",
+                                result,
+                                [
+                                  {
+                                    text: data.doan,
+                                    scope: "all",
+                                    active: true,
+                                    shared: false,
+                                  },
+                                ],
+                                data.thuatNgu.map((t) => t.nghia),
+                                false,
+                                item.ai.slug ?? slug,
+                                [],
+                                item.ai.chuyenMon,
+                              );
+                              show((prev) =>
+                                prev && prev.doan === data.doan
+                                  ? {
+                                      ...prev,
+                                      traLoi: prev.traLoi.map((row) =>
+                                        row === item
+                                          ? { ...item, tra, mau: false }
+                                          : row,
+                                      ),
+                                    }
+                                  : prev,
+                              );
+                            } finally {
+                              request("");
+                            }
+                          }}
+                        >
+                          {busy === item.ai.ma
+                            ? "Đang hỏi…"
+                            : "Hỏi " + item.ai.ten}
+                        </Button>
+                      )}
                   </section>
                 ))}
           </DialogContent>

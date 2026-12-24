@@ -13,6 +13,7 @@ const DeviceContext = createContext({
   enabled: false,
   lock: () => {},
   toggle: async () => {},
+  confirmIdentity: async () => false,
   busy: false,
   error: "",
 });
@@ -161,6 +162,15 @@ export function DeviceGate({ children }: { children: ReactNode }) {
     <DeviceContext.Provider
       value={{
         enabled: !!id,
+        confirmIdentity: async () => {
+          try {
+            if (localStorage.getItem(key) !== id) return false;
+            if (id) await verify(id);
+            return localStorage.getItem(key) === id;
+          } catch {
+            return false;
+          }
+        },
         lock,
         toggle: () => request(id ? "disable" : "enable"),
         busy,

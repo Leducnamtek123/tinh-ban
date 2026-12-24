@@ -14,7 +14,9 @@ export function exportReport(
   });
   copy.querySelectorAll("script").forEach((el) => el.remove());
   const styles = [
-    ...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'),
+    ...document.querySelectorAll<HTMLLinkElement | HTMLStyleElement>(
+      'link[rel="stylesheet"], style',
+    ),
   ]
     .map((link) => {
       try {
@@ -28,9 +30,9 @@ export function exportReport(
     .join("\n");
   const html =
     '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Luận giải Tinh Bàn</title><style>' +
-    styles.replace(/url\([^)]+\)/g, "none") +
+    styles.replace(/url\([^)]+\)/g, "none").replace(/<\/style/gi, "<\\/style") +
     (book
-      ? ".lbs-pages article[data-open]{display:block;margin:2em auto;break-after:page}.lbs-pages article:first-child{min-height:auto}"
+      ? "@media screen{.lbs-pages article[data-open]{display:block;margin:2em auto}.lbs-pages article[data-cover=true]{min-height:auto}.lbs-pages{overflow:visible}}"
       : "") +
     '</style><body><main class="lbs">' +
     copy.outerHTML +

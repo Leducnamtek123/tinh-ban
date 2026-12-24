@@ -1,9 +1,22 @@
 "use client";
+import { MobileDock } from "./mobile-dock";
+import { useDeviceLock } from "./device-lock";
+import {
+  LayoutDashboard,
+  Users,
+  ShieldCheck,
+  Bell,
+  Settings,
+} from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { z } from "zod";
 import {
   MUC_QT,
+  CHO_CHUYEN_MON,
+  GOI_KY_NANG,
+  CACH_DAO_TAO,
+  maGia,
   BO_MAY,
   CHE_DO_CEO,
   MUC_L,
@@ -25,6 +38,10 @@ import {
 } from "@/lib/lbs/management";
 import {
   docNhatKy,
+  CONG_PMP,
+  VAI_RACI,
+  RACI,
+  SO_DO_CONG_TY,
   docBaiHoc,
   duyetBaiHoc,
   deXuatBaiHoc,
@@ -53,6 +70,7 @@ const requestSchema = z.object({
 type Action = (fn: () => void) => void;
 function Staff({ run }: { run: Action }) {
   const [id, select] = useState(staff[0].ma);
+  const [before, describe] = useState("");
   const [text, write] = useState("");
   const [notice, set] = useState("");
   const person = staff.find((item) => item.ma === id)!;
@@ -68,6 +86,7 @@ function Staff({ run }: { run: Action }) {
         value={id}
         onValueChange={(v) => {
           select(v);
+          describe("");
           write("");
           set("");
         }}
@@ -116,6 +135,19 @@ function Staff({ run }: { run: Action }) {
         />
         Cần người duyệt
       </label>
+      <details>
+        <summary>Cách đào tạo</summary>
+        {CACH_DAO_TAO.map((text) => (
+          <p key={text}>{text}</p>
+        ))}
+      </details>
+      <Textarea
+        aria-label="Trước khi học"
+        placeholder="Cách trả lời trước đây (tùy chọn)"
+        maxLength={600}
+        value={before}
+        onChange={(e) => describe(e.target.value)}
+      />
       <Textarea
         aria-label="Bài học đề xuất"
         placeholder="Bài học đề xuất"
@@ -131,8 +163,10 @@ function Staff({ run }: { run: Action }) {
               const item = deXuatBaiHoc({
                 ma: id,
                 nguon: "quan-tri",
+                truoc: before.trim() || undefined,
                 sau: text,
               });
+              describe("");
               set(item?.lyDo || "Đã gửi sang mục Duyệt.");
               write("");
             })
@@ -147,6 +181,7 @@ function Staff({ run }: { run: Action }) {
 }
 function Approvals({ config, run }: { config: CauHinhQt; run: Action }) {
   const { ask, dialog } = useConfirmation();
+  const device = useDeviceLock();
   const [kind, pick] = useState<YeuCau["loai"]>("ky-nang");
   const [name, rename] = useState("");
   const [description, write] = useState("");
@@ -158,11 +193,19 @@ function Approvals({ config, run }: { config: CauHinhQt; run: Action }) {
     if (
       !(await ask({
         title: approve ? "Ký duyệt yêu cầu mẫu?" : "Từ chối yêu cầu?",
-        description: item.ten,
+        description:
+          item.ten +
+          " · Mã " +
+          maGia([item.id, item.ten, item.chiTiet].join("|")) +
+          (device.enabled
+            ? " · Xác thực bằng thiết bị."
+            : " · Xác nhận mô phỏng."),
         action: approve ? "Ký duyệt" : "Từ chối",
       }))
     )
       return;
+    if (!(await device.confirmIdentity()))
+      return report("Chưa xác thực được trên thiết bị.");
     run(() =>
       report(kyYeuCau(item.id, approve, actor, "admin", why).loi ?? ""),
     );
@@ -174,6 +217,39 @@ function Approvals({ config, run }: { config: CauHinhQt; run: Action }) {
         <summary>Việc luôn cần người duyệt</summary>
         {config.luonDuyet.map((t) => (
           <p key={t}>{t}</p>
+        ))}
+      </details>
+      <details>
+        <summary>Chợ nhân sự AI và gói kỹ năng</summary>
+        <div className="admin-grid">
+          {CHO_CHUYEN_MON.map((item) => (
+            <Button
+              key={item}
+              variant="outline"
+              onClick={() => {
+                pick("thue-ai");
+                rename("AI " + item);
+                write("Đề xuất vị trí chuyên môn " + item);
+              }}
+            >
+              {item}
+            </Button>
+          ))}
+        </div>
+        {GOI_KY_NANG.map((item) => (
+          <p key={item.ten}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                pick("ky-nang");
+                rename(item.ten);
+                write(item.cho);
+              }}
+            >
+              {item.ten}
+            </Button>{" "}
+            · {item.cho}
+          </p>
         ))}
       </details>
       <h3>Tạo yêu cầu</h3>
@@ -253,7 +329,7 @@ function Approvals({ config, run }: { config: CauHinhQt; run: Action }) {
           ) : (
             <p>
               {y.trangThai === "duyet" ? "Đã duyệt" : "Từ chối"} · {y.ky?.nguoi}{" "}
-              {y.ky?.lyDo}
+              {y.ky?.lyDo} · Mã {y.ky?.ma}
             </p>
           )}
         </article>
@@ -261,9 +337,9 @@ function Approvals({ config, run }: { config: CauHinhQt; run: Action }) {
       <h3>Bài học AI</h3>
       {docBaiHoc().map((b) => (
         <article key={b.id}>
-          <p>
-            {b.ma} · {b.sau}
-          </p>
+          <h3>{b.ma}</h3>
+          {b.truoc && <p>Trước · {b.truoc}</p>}
+          <p>Đề xuất · {b.sau}</p>
           {b.trangThai === "cho" ? (
             <div className="lbs-row">
               {[true, false].map((v) => (
@@ -287,8 +363,27 @@ function Approvals({ config, run }: { config: CauHinhQt; run: Action }) {
   );
 }
 export function Admin({ profiles, docs }: { profiles: number; docs: number }) {
-  const [tab, select] = useState<IdMuc>("bo-may");
+  const [tab, select] = useState<IdMuc | "overview">("overview");
+  const { ask, dialog } = useConfirmation();
+  const device = useDeviceLock();
+  const [member, typeMember] = useState("");
+  const [filter, changeFilter] = useState("all");
+  const logs = docNhatKy().filter(
+    (row) => filter === "all" || (filter === "ai" ? !!row.ai : !row.ai),
+  );
+  const tabs = [
+    "overview",
+    "nhan-su",
+    "phan-quyen",
+    "thong-bao",
+    ...MUC_QT.map((m) => m.id).filter(
+      (id) => !["nhan-su", "phan-quyen", "thong-bao"].includes(id),
+    ),
+  ] as const;
   const [config, reload] = useState(docCauHinh);
+  const waiting =
+    config.yeuCau.filter((y) => y.trangThai === "cho").length +
+    docBaiHoc().filter((b) => b.trangThai === "cho").length;
   const [limit, write] = useState(String(config.hanMucToken));
   const [error, report] = useState("");
   const maximum = cheDoToiDa(
@@ -312,8 +407,43 @@ export function Admin({ profiles, docs }: { profiles: number; docs: number }) {
   function patch(update: Partial<CauHinhQt>, label: string) {
     run(() => doiCauHinh(update, actor, label));
   }
+  async function mode(value: number) {
+    if (value > config.cheDo) {
+      if (
+        !(await ask({
+          title: "Nâng chế độ điều hành?",
+          description:
+            CHE_DO_CEO[value - 1].mo +
+            (device.enabled
+              ? " Xác thực bằng thiết bị."
+              : " Xác nhận mô phỏng."),
+          action: "Nâng chế độ",
+        }))
+      )
+        return;
+      if (!(await device.confirmIdentity()))
+        return report("Chưa xác thực được trên thiết bị.");
+    }
+    patch({ cheDo: value }, "Đổi chế độ điều hành");
+  }
   return (
     <div className="admin-tools">
+      {dialog}
+      <MobileDock
+        active={tabs.indexOf(tab)}
+        items={tabs.map((id, i) => ({
+          name:
+            ["Tổng quan", "Nhân sự AI", "Phân quyền", "Thông báo"][i] ??
+            MUC_QT.find((m) => m.id === id)!.ten,
+          icon: [LayoutDashboard, Users, ShieldCheck, Bell][i] ?? Settings,
+          select: () => {
+            select(id);
+            report("");
+            window.scrollTo(0, 0);
+          },
+        }))}
+      />
+      <p className="admin-banner">Admin cao nhất · Phiên mô phỏng trên máy</p>
       <div className="lookup-filters">
         <FormSelect
           aria-label="Mục quản trị"
@@ -323,6 +453,7 @@ export function Admin({ profiles, docs }: { profiles: number; docs: number }) {
             report("");
           }}
         >
+          <SelectItem value="overview">Tổng quan</SelectItem>
           {MUC_QT.map((t) => (
             <SelectItem key={t.id} value={t.id}>
               {t.ten}
@@ -345,6 +476,72 @@ export function Admin({ profiles, docs }: { profiles: number; docs: number }) {
         <p role="status">AI đã tạm dừng. Trợ lý dùng dữ liệu trên máy.</p>
       )}
       <FieldError id="admin-error" message={error} />
+      {tab === "overview" && (
+        <>
+          <div className="admin-counts">
+            {[
+              [profiles, "Hồ sơ"],
+              [docs, "Tài liệu"],
+              [staff.length, "Vai trò AI"],
+            ].map(([number, label]) => (
+              <div key={label}>
+                <strong>{number}</strong>
+                {label}
+              </div>
+            ))}
+          </div>
+          <Button variant="outline" onClick={() => select("duyet")}>
+            Việc chờ duyệt · {waiting}
+          </Button>
+          <div className="admin-grid">
+            {MUC_QT.map((m) => (
+              <Button variant="outline" key={m.id} onClick={() => select(m.id)}>
+                {m.ten}
+              </Button>
+            ))}
+          </div>
+          <details>
+            <summary>Tổ chức và trách nhiệm</summary>
+            {SO_DO_CONG_TY.map((m) => (
+              <p key={m.vai}>
+                <b>
+                  {m.cap} · {m.vai}
+                </b>{" "}
+                · {m.viec}
+              </p>
+            ))}
+            <h3>Phân công RACI</h3>
+            {RACI.map((m) => (
+              <details key={m.viec}>
+                <summary>{m.viec}</summary>
+                {["A", "R", "C", "I"].map((code, i) => (
+                  <p key={code}>
+                    {
+                      ["Chịu trách nhiệm", "Thực hiện", "Tham vấn", "Nhận tin"][
+                        i
+                      ]
+                    }{" "}
+                    ·{" "}
+                    {VAI_RACI.filter((_, j) => m.o[j] === code).join(", ") ||
+                      "—"}
+                  </p>
+                ))}
+              </details>
+            ))}
+            <h3>Các mốc dự án</h3>
+            {CONG_PMP.map((m) => (
+              <p key={m.ma}>
+                {m.ma} · {m.ten} ·{" "}
+                {m.trangThai === "xong"
+                  ? "Hoàn tất"
+                  : m.trangThai === "dang"
+                    ? "Đang làm"
+                    : "Chờ"}
+              </p>
+            ))}
+          </details>
+        </>
+      )}
       {tab === "bo-may" && (
         <>
           <h3>Bộ máy</h3>
@@ -369,11 +566,60 @@ export function Admin({ profiles, docs }: { profiles: number; docs: number }) {
             />
             AI điều hành
           </label>
-          <p>Hội đồng · {config.hoiDong.join(", ")}</p>
+          <details>
+            <summary>Hội đồng · {config.hoiDong.length} người</summary>
+            {config.hoiDong.map((person, i) => (
+              <p key={i}>
+                {person}{" "}
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    patch(
+                      { hoiDong: config.hoiDong.filter((_, n) => i !== n) },
+                      "Gỡ thành viên hội đồng",
+                    )
+                  }
+                >
+                  Gỡ
+                </Button>
+              </p>
+            ))}
+            <Input
+              value={member}
+              aria-label="Thành viên hội đồng"
+              placeholder="Tên vai trò mẫu"
+              onChange={(e) => typeMember(e.target.value)}
+            />
+            <Button
+              onClick={() => {
+                const parsed = z
+                  .string()
+                  .trim()
+                  .min(1)
+                  .max(50)
+                  .safeParse(member);
+                if (
+                  !parsed.success ||
+                  config.hoiDong.includes(parsed.data) ||
+                  config.hoiDong.length >= 9
+                )
+                  return report(
+                    "Nhập vai trò mới dài tối đa 50 ký tự. Hội đồng có tối đa 9 người.",
+                  );
+                patch(
+                  { hoiDong: [...config.hoiDong, parsed.data] },
+                  "Thêm thành viên hội đồng",
+                );
+                typeMember("");
+              }}
+            >
+              Thêm thành viên
+            </Button>
+          </details>
           <FormSelect
             aria-label="Chế độ điều hành"
             value={config.cheDo}
-            onValueChange={(v) => patch({ cheDo: +v }, "Đổi chế độ điều hành")}
+            onValueChange={(v) => void mode(+v)}
           >
             {CHE_DO_CEO.map((m) => (
               <SelectItem
@@ -499,10 +745,20 @@ export function Admin({ profiles, docs }: { profiles: number; docs: number }) {
       )}
       {tab === "nhat-ky" && (
         <>
-          {!docNhatKy().length && <p>Chưa có thay đổi.</p>}
-          {docNhatKy().map((d, i) => (
+          <FormSelect
+            aria-label="Lọc nhật ký"
+            value={filter}
+            onValueChange={changeFilter}
+          >
+            <SelectItem value="all">Tất cả</SelectItem>
+            <SelectItem value="person">Người</SelectItem>
+            <SelectItem value="ai">AI</SelectItem>
+          </FormSelect>
+          {!logs.length && <p>Chưa có thay đổi.</p>}
+          {logs.map((d, i) => (
             <p key={i}>
-              {new Date(d.luc).toLocaleString("vi-VN")} · {d.nguoi} · {d.viec}
+              {new Date(d.luc).toLocaleString("vi-VN")} · {d.nguoi} · {d.ai}{" "}
+              {d.viec}
             </p>
           ))}
         </>

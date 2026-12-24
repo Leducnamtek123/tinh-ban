@@ -3,6 +3,8 @@ import { useState, useRef } from "react";
 import { Board } from "../board";
 import { formatDate } from "@/lib/types";
 import type { Result } from "@/lib/lbs/compute";
+import { useSearchParams } from "next/navigation";
+import { reading, yearElement } from "@/lib/lbs/readings";
 import { chapters } from "@/lib/lbs/tuvi";
 import { schools } from "@/lib/lbs/systems";
 import { Lines } from "./reader";
@@ -22,13 +24,46 @@ export function Report({
   hidden: boolean;
   hide: () => void;
 }) {
-  const [mono, toggle] = useState(false);
+  const query = useSearchParams();
+  const [mono, toggle] = useState(query.get("dt") === "1");
   const content = useRef<HTMLElement>(null);
   const { chart, profile } = result;
   const tuvi = system[0] === "tu-vi" && chart;
-  const pages = tuvi
+  const chaptersForSystem = tuvi
     ? chapters(result).slice(1)
-    : [{ title: system[1], lines: rows }];
+    : [
+        { title: system[1], lines: rows },
+        {
+          title: "Dữ liệu và phương pháp",
+          lines: [
+            "Tính trên máy theo giờ Việt Nam (UTC+7).",
+            profile.mode === "unknown"
+              ? "Chưa có giờ sinh, chỉ trình bày phần tính được từ ngày sinh."
+              : "Dữ liệu được tính từ ngày và giờ sinh đã chọn.",
+          ],
+        },
+      ];
+  const pages = [
+    {
+      title: "Thư mở đầu",
+      lines: [
+        "Bạn có thể bắt đầu với câu hỏi mình muốn làm rõ, rồi tìm phần tương ứng trong mục lục.",
+        "Khi đọc, hãy ghi lại những điều phù hợp với trải nghiệm và cả những điểm bạn muốn xem xét lại.",
+      ],
+    },
+    ...chaptersForSystem,
+    {
+      title: "Lời kết · Sáu bước áp dụng",
+      lines: [
+        "1. Chọn một câu hỏi cụ thể.",
+        "2. Tìm chương liên quan.",
+        "3. Ghi lại căn cứ của lời luận.",
+        "4. Đối chiếu với một việc đã xảy ra.",
+        "5. Chọn một thay đổi nhỏ để thử.",
+        "6. Hẹn ngày xem lại kết quả.",
+      ],
+    },
+  ];
   return (
     <>
       <div className="lbs-row lbs-tools">
@@ -69,30 +104,62 @@ export function Report({
               : "Lịch Trung Quốc"}
             {tuvi ? " · " + schools[profile.calc_options.tuvi_school] : ""}
           </p>
-          {tuvi && (
-            <>
-              <h2>Mục lục</h2>
-              <ol>
-                {pages.map((p, i) => (
-                  <li key={i}>
-                    <a href={"#chuong-" + i}>{p.title}</a>
-                  </li>
-                ))}
-              </ol>
-            </>
+          {!hidden && (
+            <div className="report-emblem">
+              <strong>{result.dates.yearName}</strong>
+              <p>{yearElement(result.dates.lunar.year)}</p>
+              {chart && (
+                <div className="report-pillars">
+                  {reading(result, "bat-tu")
+                    .slice(0, 4)
+                    .map((row) => {
+                      const [key, value] = row.split(" · ");
+                      return (
+                        <div key={key}>
+                          {key}
+                          <b>{value}</b>
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
           )}
+          <p>
+            Mã báo cáo · TB-{system[0].toUpperCase()}-{profile.birth.viewYear}
+          </p>
+          <p>
+            Bản đọc dùng để tự chiêm nghiệm. Hãy đối chiếu với hoàn cảnh thực tế
+            trước khi đưa ra quyết định.
+          </p>
         </header>
+        <nav className="report-index" aria-label="Mục lục">
+          <h2>Mục lục</h2>
+          <ol>
+            {pages.map((p, i) => (
+              <li key={i}>
+                <a href={"#chuong-" + i}>
+                  {p.title}
+                  <span />
+                  <b>{i + 3}</b>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
         {pages.map((page, i) => (
           <article key={i} id={"chuong-" + i}>
-            <h2>{page.title}</h2>
-            {i === 0 &&
+            <h2>
+              <span>{String(i + 1).padStart(2, "0")}</span> {page.title}
+            </h2>
+            {i === 1 &&
               (tuvi ? (
                 <div className="board-scroll">
                   <Board chart={tuvi} hidden={hidden} />
                 </div>
-              ) : (
+              ) : !hidden || system[0] !== "than-so" ? (
                 <Diagram id={system[0]} result={result} />
-              ))}
+              ) : null)}
             <Lines lines={page.lines} />
           </article>
         ))}

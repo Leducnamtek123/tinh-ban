@@ -18,6 +18,7 @@ import {
 import { topics, schools, branches, stems } from "@/lib/lbs/systems";
 import { Topics } from "./topics";
 import { preferences } from "@/lib/lbs/preferences";
+import { tuDien, type MucTuDien } from "@/lib/lbs/dictionary/tu-dien";
 import { TermDialog } from "./dictionary";
 import { detailsFor } from "@/lib/lbs/chart-details";
 import { docDaiVan, hoaGiai } from "@/lib/lbs/dictionary/dai-van-hoa-giai";
@@ -31,8 +32,73 @@ import {
 import { excluded } from "@/lib/lbs/ai-bridge";
 import type { Result } from "@/lib/lbs/compute";
 import type { Profile } from "@/lib/lbs/systems";
-import { ChevronLeft, ChevronRight, Ellipsis } from "lucide-react";
+import { MobileDock } from "./mobile-dock";
+import { cucMenh } from "@/lib/lbs/dictionary/la-so-them";
+import {
+  LayoutGrid,
+  ScrollText,
+  BookOpen,
+  Calendar,
+  Compass,
+  ChevronLeft,
+  ChevronRight,
+  Ellipsis,
+} from "lucide-react";
 
+export function ReadingLines({
+  lines,
+  result,
+  group,
+}: {
+  lines: string[];
+  result: Result;
+  group: string;
+}) {
+  const [entry, show] = useState<MucTuDien>();
+  const side = group === "Phương Tây" ? "tay" : "dong";
+  const terms = tuDien()
+    .filter((t) => t.he === side || t.he === "chung")
+    .sort((a, b) => b.ten.length - a.ten.length);
+  const options = terms.map((t) =>
+    t.ten.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  );
+  const pattern = new RegExp(
+    "(?<![\\p{L}\\p{N}])(" + options.join("|") + ")(?![\\p{L}\\p{N}])",
+    "giu",
+  );
+  return (
+    <>
+      {lines.map((line, i) => (
+        <p key={i}>
+          {line.split(pattern).map((word, j) => {
+            if (j % 2 === 0) return word;
+            const term = terms.find(
+              (t) => t.ten.toLowerCase() === word.toLowerCase(),
+            );
+            return (
+              <button
+                type="button"
+                key={j}
+                className="lookup-word"
+                onClick={() => show(term)}
+              >
+                {word}
+              </button>
+            );
+          })}
+        </p>
+      ))}
+      {entry && (
+        <TermDialog
+          term={entry}
+          result={result}
+          close={() => show(undefined)}
+          link
+        />
+      )}
+    </>
+  );
+}
 export function Lines({ lines }: { lines: string[] }) {
   return (
     <>
@@ -63,7 +129,7 @@ export function TuVi({
   const [topic, choose] = useState(0);
   const [annualTopic, chooseAnnual] = useState(0);
   const [term, lookup] = useState("");
-  const [group, byGroup] = useState(false);
+  const [group, byGroup] = useState(true);
   const { lord, bodyLord } = chartLords(chart);
   const info = detailsFor(result);
   const [moving, toggle] = useState(false);
@@ -117,15 +183,48 @@ export function TuVi({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [book]);
-  const tabs = ["Lá số", "Luận cung", "Mệnh thư", "Tiểu vận", "Chuyên đề"];
+  const tabs = [
+    "Lá số",
+    "Luận cung",
+    "Mệnh thư",
+    "Đại vận",
+    "Chuyên đề",
+    "Tiểu vận",
+  ];
+  function changeTab(index: number) {
+    if (index === 2) return showBook(true);
+    select(index);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(index === 5 ? ".annual-period" : ".lbs-reading")
+        ?.scrollIntoView(),
+    );
+  }
   return (
     <div className={present ? "lbs-present" : wide ? "lbs-wide" : ""}>
+      {!present && !wide && (
+        <MobileDock
+          active={tab}
+          items={tabs.map((name, i) => ({
+            name,
+            icon: [
+              LayoutGrid,
+              ScrollText,
+              BookOpen,
+              Calendar,
+              Compass,
+              Calendar,
+            ][i],
+            select: () => changeTab(i),
+          }))}
+        />
+      )}
       <div className="lbs-tabs">
         {tabs.map((name, i) => (
           <button
             key={name}
             aria-pressed={i === tab}
-            onClick={() => (i === 2 ? showBook(true) : select(i))}
+            onClick={() => changeTab(i)}
           >
             {name}
           </button>
@@ -217,9 +316,15 @@ export function TuVi({
                 hidden
                   ? []
                   : [
-                      ["Tuổi âm", String(chart.age)],
+                      ["Năm sinh", chart.yearName],
+                      ["Tuổi mụ", String(chart.age)],
                       [
-                        "Âm dương",
+                        "Cục và Mệnh",
+                        cucMenh(chart.cuc, yearElement(chart.lunar.year)) ||
+                          "Chưa tính",
+                      ],
+                      [
+                        "Thuận nghịch",
                         (chart.lunar.year % 2 === 0) ===
                         (profile.birth.gender === "nam")
                           ? "Thuận lý"
@@ -242,7 +347,7 @@ export function TuVi({
               onSelect={(v) => {
                 readGeneral(false);
                 pick(v);
-                select(1);
+                changeTab(1);
               }}
             />
           </div>
@@ -254,7 +359,7 @@ export function TuVi({
               read={(v) => {
                 readGeneral(false);
                 pick(v);
-                select(1);
+                changeTab(1);
               }}
             />
           )}
@@ -274,8 +379,12 @@ export function TuVi({
             </p>
             ĐV là đại vận, LN là lưu niên, TH là tiểu hạn. Đường liền nối tam
             hợp, đường đứt nối cung xung chiếu. L. là Tứ Hóa năm xem, ĐV. là Tứ
-            Hóa đại vận. Chạm tên sao hoặc cung để tra nghĩa. Chạm nền ô để đọc
-            cung. Tháng hạn tính theo Đẩu Quân.
+            Hóa đại vận.{" "}
+            {group
+              ? "Màu xanh chỉ nhóm hỗ trợ, đỏ chỉ nhóm cần để ý."
+              : "Dấu + chỉ Dương, dấu − chỉ Âm."}{" "}
+            Chạm tên sao hoặc cung để tra nghĩa. Chạm nền ô để đọc cung. Tháng
+            hạn tính theo Đẩu Quân.
           </details>
         </>
       )}
@@ -320,7 +429,7 @@ export function TuVi({
           <button onClick={() => select(0)}>Về thiên bàn</button>
         </>
       )}
-      {tab === 3 && (
+      {(tab === 3 || tab === 5) && (
         <>
           <details open>
             <summary>Đại vận · {chart.houses.length} chặng</summary>
@@ -360,7 +469,7 @@ export function TuVi({
               </section>
             ))}
           </details>
-          <h2>Tiểu vận</h2>
+          <h2 className="annual-period">Tiểu vận</h2>
           {!first && (
             <p>Năm này nằm ngoài đại vận đã tính. Hiển thị từ năm xem.</p>
           )}

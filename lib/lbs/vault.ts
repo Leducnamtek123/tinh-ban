@@ -15,6 +15,27 @@ export const vaultSchema = z
   );
 export type Vault = z.infer<typeof vaultSchema>;
 export const empty: Vault = { vault_version: "1.5.0", profiles: [] };
+// Read through a damaged entry without silently persisting a partial vault.
+export function readVault(raw: string | null) {
+  const value: unknown = raw === null ? empty : JSON.parse(raw);
+  const parsed = vaultSchema.safeParse(value);
+  if (parsed.success) return { saved: parsed.data, skipped: 0 };
+  const source = z
+    .object({ profiles: z.array(z.unknown()).max(100) })
+    .passthrough()
+    .parse(value);
+  const profiles: Vault["profiles"] = [];
+  const ids = new Set<string>();
+  for (const item of source.profiles) {
+    const entry = profileSchema.safeParse(item);
+    if (entry.success && !ids.has(entry.data.id)) {
+      profiles.push(entry.data);
+      ids.add(entry.data.id);
+    }
+  }
+  const saved = vaultSchema.parse({ ...source, profiles });
+  return { saved, skipped: source.profiles.length - profiles.length };
+}
 export const key = "tinh-ban:lbs-vault:v1";
 export const knowledgeKey = "tinh-ban:kien-thuc:v1";
 export const documents = z

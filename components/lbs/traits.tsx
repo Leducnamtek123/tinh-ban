@@ -4,6 +4,8 @@ import { FormSelect } from "../ui/form-select";
 import { SelectItem } from "../ui/select";
 import { ScanFace, Hand, Fingerprint, Signature } from "lucide-react";
 import { useState, useRef } from "react";
+import { fields, moleRegion, moleSubjects } from "@/lib/lbs/trait-fields";
+import { Checkbox } from "../ui/checkbox";
 import { TraitGuide } from "./trait-guide";
 import { handwriting } from "@/lib/lbs/handwriting";
 import { traits } from "@/lib/lbs/systems";
@@ -47,7 +49,24 @@ export function Traits({
   const [active, open] = useState("");
   const [paths, draw] = useState<Fields>({});
   const area = useRef<SVGSVGElement>(null);
+  const extra = fields.filter((field) => field.section === index);
+  const regions =
+    index === 0
+      ? Object.keys(moleSubjects).filter((name) => data["Nốt ruồi · " + name])
+      : [];
+  const [dots, mark] = useState<string[]>([]);
+  const readings = extra.flatMap((field) => {
+    const item = field.choices.find(([label]) => label === data[field.key]);
+    return item ? [field.label + " · " + item[0] + ". " + item[1]] : [];
+  });
   function finish() {
+    if (active === "Mặt thẳng" && dots.length) {
+      set((prev) => ({
+        ...prev,
+        ...Object.fromEntries(dots.map((name) => ["Nốt ruồi · " + name, name])),
+      }));
+      mark([]);
+    }
     if (index === 3 && paths[active] && area.current) {
       const { width, height } = area.current.getBoundingClientRect();
       const result = handwriting(paths[active], width / height);
@@ -165,35 +184,110 @@ export function Traits({
           );
         })}
       </div>
-      <QuickInput
-        label="Mô tả"
-        initial={data[traits[index]]}
-        onText={(v) => update(traits[index], v.slice(0, 1000))}
-      />
-      <p>{data[traits[index]]}</p>
-      <button className="primary" onClick={() => save(data)}>
-        Lưu lựa chọn bằng chữ
-      </button>
-      <ReadingBook
-        title={traits[index]}
-        lines={slots[index].map((key) => {
-          const selected = choices[index].indexOf(data[key]);
-          return (
-            key +
-            " · " +
-            (selected < 0
-              ? "Chưa chọn"
-              : data[key] +
-                ". Sách tướng xưa cho rằng đặc điểm này gợi " +
-                meanings[index][selected] +
-                ".")
-          );
-        })}
-      />
+      {extra.length > 0 && (
+        <details key={index}>
+          <summary>Đặc điểm chi tiết · {readings.length} đã chọn</summary>
+          <p>
+            Chọn những gì bạn quan sát được. Các cách đọc theo sách tướng xưa
+            chỉ để tự soi.
+          </p>
+          <div className="trait-fields">
+            {extra.map(({ key, label, choices }) => {
+              const selected = choices.find(([name]) => name === data[key]);
+              return (
+                <div key={key}>
+                  <label>
+                    {label}
+                    <FormSelect
+                      aria-label={label}
+                      value={selected?.[0] || "unset"}
+                      onValueChange={(v) => update(key, v === "unset" ? "" : v)}
+                    >
+                      <SelectItem value="unset">Chưa chọn</SelectItem>
+                      {choices.map(([name]) => (
+                        <SelectItem key={name} value={name}>
+                          {name}
+                        </SelectItem>
+                      ))}
+                    </FormSelect>
+                  </label>
+                  {selected && <p>{selected[1]}</p>}
+                </div>
+              );
+            })}
+          </div>
+        </details>
+      )}
+      {index === 0 && (
+        <details>
+          <summary>Vị trí nốt ruồi · {regions.length} vùng</summary>
+          <p>
+            Chấm trên khung mặt thẳng hoặc chọn vùng bên dưới. Khi lưu, ứng dụng
+            chỉ ghi tên vùng.
+          </p>
+          <div className="trait-fields">
+            {Object.entries(moleSubjects).map(([name, subject]) => (
+              <div key={name}>
+                <label className="lbs-check">
+                  <Checkbox
+                    checked={regions.includes(name)}
+                    onCheckedChange={(checked) =>
+                      update("Nốt ruồi · " + name, checked ? name : "")
+                    }
+                  />
+                  {name}
+                </label>
+                {regions.includes(name) && (
+                  <p>Sách tướng xưa cho rằng vùng này gợi chủ đề {subject}.</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+      <div className="trait-actions">
+        <QuickInput
+          label="Mô tả"
+          initial={data[traits[index]]}
+          onText={(v) => update(traits[index], v.slice(0, 1000))}
+        />
+
+        <button className="primary" onClick={() => save(data)}>
+          Lưu lựa chọn<span> bằng chữ</span>
+        </button>
+        <ReadingBook
+          title={traits[index]}
+          lines={[
+            ...slots[index].map((key) => {
+              const selected = choices[index].indexOf(data[key]);
+              return (
+                key +
+                " · " +
+                (selected < 0
+                  ? "Chưa chọn"
+                  : data[key] +
+                    ". Sách tướng xưa cho rằng đặc điểm này gợi " +
+                    meanings[index][selected] +
+                    ".")
+              );
+            }),
+            ...readings,
+            ...regions.map(
+              (name) =>
+                "Nốt ruồi · " +
+                name +
+                ". Sách tướng xưa cho rằng vùng này gợi chủ đề " +
+                moleSubjects[name] +
+                ".",
+            ),
+          ]}
+        />
+      </div>
+      {data[traits[index]] && <p>{data[traits[index]]}</p>}
       <Dialog
         open={!!active}
         onOpenChange={(v) => {
-          if (!v) open("");
+          if (!v) finish();
         }}
       >
         <DialogContent
@@ -221,12 +315,18 @@ export function Traits({
             onPointerDown={(e) => {
               const svg = e.currentTarget;
               svg.setPointerCapture(e.pointerId);
-              drawing.current = true;
+              drawing.current = index !== 0;
               const rect = svg.getBoundingClientRect();
               const point =
                 ((e.clientX - rect.left) * 100) / rect.width +
                 " " +
                 ((e.clientY - rect.top) * 100) / rect.height;
+              if (active === "Mặt thẳng") {
+                const [x, y] = point.split(" ").map(Number);
+                mark((previous) => [
+                  ...new Set([...previous, moleRegion(x, y)]),
+                ]);
+              }
               draw((old) => ({
                 ...old,
                 [active]: (old[active] || "") + " M" + point + " l0.01 0",
@@ -262,7 +362,13 @@ export function Traits({
             />
           </svg>
           <div className="lbs-row">
-            <button onClick={() => draw({ ...paths, [active]: "" })}>
+            {dots.length > 0 && <small>{dots.join(", ")}</small>}
+            <button
+              onClick={() => {
+                mark([]);
+                draw({ ...paths, [active]: "" });
+              }}
+            >
               Xóa nét
             </button>
             <button onClick={finish}>Xong</button>

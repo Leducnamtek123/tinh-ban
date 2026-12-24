@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Board } from "../board";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
 import { Button } from "../ui/button";
@@ -51,6 +51,50 @@ function Ring({ points }: { points: number[] }) {
     </svg>
   );
 }
+function BranchGrid({ labels, title }: { labels: string[]; title: string }) {
+  return (
+    <svg
+      viewBox="0 0 312 242"
+      role="img"
+      aria-label={title}
+      className="book-ring"
+    >
+      {labels.map((label, i) => (
+        <g
+          key={branches[i]}
+          transform={
+            "translate(" +
+            ((i % 3) * 104 + 1) +
+            " " +
+            (Math.floor(i / 3) * 60 + 1) +
+            ")"
+          }
+        >
+          <rect
+            width="100"
+            height="56"
+            fill={label === "—" ? "none" : "#f0e1bb"}
+            rx="6"
+            stroke="#aa905e"
+          />
+          <text x="50" y="21" fill="#604927" textAnchor="middle" fontSize="12">
+            {branches[i]}
+          </text>
+          <text
+            x="50"
+            y="41"
+            fill="#163c2e"
+            textAnchor="middle"
+            fontSize={label.length > 12 ? 9 : 13}
+            fontWeight="600"
+          >
+            {label}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
 export function ReadingBook({
   title,
   lines,
@@ -65,7 +109,9 @@ export function ReadingBook({
   const [open, show] = useState(false);
   return (
     <>
-      <Button onClick={() => show(true)}>Mệnh thư</Button>
+      <Button className="open-book" onClick={() => show(true)}>
+        Mệnh thư
+      </Button>
       {open && (
         <Book
           result={result}
@@ -88,7 +134,7 @@ export function Book({
   hidden: boolean;
   close: () => void;
 }) {
-  const pages = custom ?? chartPages(result!);
+  const pages = useMemo(() => custom ?? chartPages(result!), [custom, result]);
   const [continuous, flow] = useState(false);
   const [anonymous, hide] = useState(hidden);
   const [range, scope] = useState("all");
@@ -103,6 +149,7 @@ export function Book({
     +from <= +to;
   const invalid = range === "some" && !valid;
   const [index, turn] = useState(0);
+  const fromScroll = useRef<number | null>(null);
   const start = useRef(0);
   const viewport = useRef<HTMLDivElement>(null);
   function move(step: number) {
@@ -125,6 +172,11 @@ export function Book({
     return () => window.removeEventListener("keydown", keys);
   });
   useEffect(() => {
+    if (continuous && fromScroll.current === index) {
+      fromScroll.current = null;
+      return;
+    }
+    fromScroll.current = null;
     if (continuous)
       viewport.current?.children[index]?.scrollIntoView({ block: "start" });
     else viewport.current?.scrollTo(0, 0);
@@ -224,6 +276,23 @@ export function Book({
           className="lbs-pages"
           data-mono={mono}
           data-flow={continuous}
+          onScroll={(e) => {
+            if (!continuous) return;
+            const el = e.currentTarget;
+            const threshold =
+              el.getBoundingClientRect().top + el.clientHeight * 0.3;
+            const first = Array.from(el.children).findIndex(
+              (article) => article.getBoundingClientRect().bottom > threshold,
+            );
+            const page =
+              el.scrollTop + el.clientHeight >= el.scrollHeight - 1
+                ? pages.length - 1
+                : first;
+            if (page >= 0 && page !== index) {
+              fromScroll.current = page;
+              turn(page);
+            }
+          }}
           onTouchStart={(e) => (start.current = e.touches[0].clientX)}
           onTouchEnd={(e) => {
             const diff = start.current - e.changedTouches[0].clientX;
@@ -233,6 +302,8 @@ export function Book({
           {pages.map((page, i) => (
             <article
               key={i}
+              data-cover={i === 0}
+              data-system={page.cover}
               data-open={continuous || i === index}
               data-skip={
                 range === "one"
@@ -252,7 +323,17 @@ export function Book({
                   <circle r="85" />
                   {branches.map((b, j) => (
                     <g key={b} transform={"rotate(" + j * 30 + ")"}>
-                      <path d="M0 -85 L0 -79 M0 -51 Q39 -22 0 0 Q-39 -22 0 -51Z" />
+                      <path
+                        d={
+                          page.cover === "Phương Tây"
+                            ? "M0 -85V-79 M0 -52L15 -15L-15 -15Z"
+                            : page.cover === "Phương Đông"
+                              ? "M0 -85V-79 M0 -52L18 -32L0 0L-18 -32Z"
+                              : page.cover === "Bẩm sinh"
+                                ? "M0 -85V-79 M0 -50Q22 -30 0 0Q-10 -25 0 -50"
+                                : "M0 -85 L0 -79 M0 -51 Q39 -22 0 0 Q-39 -22 0 -51Z"
+                        }
+                      />
                       <text
                         y="-61"
                         fontSize="11"
@@ -282,8 +363,11 @@ export function Book({
                   />
                 </div>
               )}
+              {page.labels && (
+                <BranchGrid labels={page.labels} title={page.title} />
+              )}
               {page.points && <Ring points={page.points} />}
-              {page.lines.map((line, n) => (
+              {(anonymous && i === 0 ? [] : page.lines).map((line, n) => (
                 <p
                   key={n}
                   className={page.title === "Ghi chú" ? "note-line" : undefined}

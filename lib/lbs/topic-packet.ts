@@ -1,4 +1,5 @@
 const CHU_DE_CHAN: RegExp[] = [
+  /tử tức|tật ách|mống mắt|kiện tụng|đường (hôn nhân|sức khỏe)|số tiền/i,
   /sức khỏe|sức khoẻ|bệnh|ốm đau|tuổi thọ|chết|qua đời/i,
   /sinh con|có con|hiếm muộn|con cái/i,
   /cưới|kết hôn|ly hôn|ngoại tình|tình dục|libido/i,
@@ -128,12 +129,29 @@ export function deBaiTuGoi(g: GoiChuyenDe, gioiHan = 3500): string {
     phan.push(
       `Chủ đề không đề cập (trừ khi người này mở lời): ${g.khong_de_cap.join(", ")}.`,
     );
-  for (const m of g.muc)
-    if (m.dong.length) phan.push(`${m.muc}: ${m.dong.join("; ")}.`);
-  for (const t of g.tep_them)
-    if (t.dong.length)
-      phan.push(
-        `Thông tin người dùng nạp thêm (${t.ten}): ${t.dong.join(" ")}`,
-      );
-  return Array.from(phan.join("\n")).slice(0, gioiHan).join("");
+  const prefix = phan.join("\n");
+  const attachments = g.tep_them.filter((t) => t.dong.length);
+  const remaining = Math.max(0, gioiHan - prefix.length - 1);
+  const fileLimit = attachments.length
+    ? Math.floor((remaining * 0.35) / attachments.length)
+    : 0;
+  const files = attachments
+    .map((t) =>
+      ("Tài liệu tham khảo (" + t.ten + ") · " + t.dong.join(" ")).slice(
+        0,
+        fileLimit,
+      ),
+    )
+    .join("\n");
+  const body = g.muc
+    .filter((m) => m.dong.length)
+    .map((m) => m.muc + " · " + m.dong.join(". "))
+    .join("\n");
+  return [
+    prefix,
+    body.slice(0, Math.max(0, remaining - files.length - 1)),
+    files,
+  ]
+    .filter(Boolean)
+    .join("\n");
 }

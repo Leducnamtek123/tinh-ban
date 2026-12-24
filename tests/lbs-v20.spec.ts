@@ -1,6 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { timMuc } from "../lib/lbs/dictionary/tu-dien";
+import { fromBirth } from "../lib/lbs/systems";
+import { key, readVault } from "../lib/lbs/vault";
+import { parseTimeline, timelineJson, type NguoiLq } from "../lib/lbs/related";
 import { example } from "../lib/types";
 
 async function choose(page: Page, label: string, name: string) {
@@ -116,4 +119,96 @@ test("demo moderation and global AI pause survive navigation", async ({
   await expect(page.locator(".lbs-help [role=status]")).toContainText(
     "Trên máy",
   );
+});
+test("mobile dock switches views and the print dialog starts at the left edge", async ({
+  page,
+}) => {
+  await page.goto("/ho-so?mau=1");
+  const dock = page.locator(".lbs-context");
+  for (const [width, height] of [
+    [320, 640],
+    [360, 640],
+    [412, 850],
+    [640, 360],
+    [820, 1080],
+    [1024, 768],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.locator(".board")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Mệnh thư", exact: true }),
+    ).toHaveCount(1);
+    expect(
+      await page
+        .locator(".board-scroll")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBe(true);
+    if (width <= 820) await expect(dock.locator("button")).toHaveCount(5);
+  }
+  await page.setViewportSize({ width: 360, height: 640 });
+  await dock.getByText("Thêm").click();
+  await page.getByRole("dialog").getByText("Chuyên đề").click();
+  await expect(page.locator(".period-switch")).toBeVisible();
+  await dock.getByText("Mệnh thư").click();
+  await expect(page.locator(".lbs-pages article svg")).not.toHaveCount(0);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".lbs-book")).toHaveCSS("translate", "none");
+  await expect(page.locator(".lbs-book")).toHaveCSS("position", "static");
+  expect(
+    await page
+      .locator(".lbs-pages article")
+      .first()
+      .evaluate((article) => article.getBoundingClientRect().x),
+  ).toBeGreaterThanOrEqual(0);
+});
+test("a saved edit preserves the profile, favorite and note, a damaged row is isolated", async ({
+  page,
+}) => {
+  const profile = {
+    ...fromBirth(example),
+    note: "Ghi chú mẫu",
+    favorite: true,
+  };
+  const original = { vault_version: "1.5.0", profiles: [profile] };
+  expect(
+    readVault(
+      JSON.stringify({ ...original, profiles: [null, profile, profile] }),
+    ),
+  ).toEqual({ saved: original, skipped: 2 });
+  await page.goto("/ca-nhan");
+  await page.evaluate(
+    ({ key, original }) => localStorage.setItem(key, JSON.stringify(original)),
+    { key, original },
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Sửa", exact: true }).click();
+  await page.getByLabel("Họ và tên", { exact: true }).fill("Hồ sơ thử");
+  await page.getByRole("button", { name: "Lập lá số", exact: true }).click();
+  await page.getByText("Lưu thay đổi và xem").click();
+  await page
+    .getByRole("alertdialog")
+    .getByText("Cho phép", { exact: true })
+    .click();
+  await expect(page.locator(".board-core")).toContainText("Hồ sơ thử");
+  const saved = await page.evaluate((k) => localStorage.getItem(k), key);
+  expect(readVault(saved).saved.profiles).toEqual([
+    { ...profile, birth: { ...profile.birth, name: "Hồ sơ thử" } },
+  ]);
+});
+test("anonymous timeline round-trips, rejects overlaps and keeps local labels", () => {
+  const person: NguoiLq = {
+    rel_id: "rel-0",
+    profile_token: "person-2",
+    label: "Hồ sơ 2",
+    role: "PARENT",
+    primary_palace_link: "Phụ Mẫu",
+    cohabitation_periods: [{ from_age: 0, to_age: 12, is_current: false }],
+  };
+  const packet = timelineJson("primary", [person]);
+  packet.related_profiles_timeline.related_profiles[0].label = "Tên trong tệp";
+  expect(parseTimeline(packet, [person], 35)).toEqual([person]);
+  packet.related_profiles_timeline.related_profiles[0].cohabitation_periods.push(
+    { from_age: 12, to_age: null, is_current: true },
+  );
+  expect(() => parseTimeline(packet, [person], 35)).toThrow();
 });

@@ -9,7 +9,7 @@ import { ArmillaryMark, MenuGlyph } from "./ui/navigation-icons";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
 const links = [
-  { href: "/", label: "Lập lá số" },
+  { href: "/lap-la-so", label: "Lập lá số" },
   { href: "/ho-so", label: "Tinh Bàn 360" },
   { href: "/huong-dan", label: "Hướng dẫn" },
   { href: "/thu-vien", label: "Thư viện" },
@@ -26,16 +26,8 @@ export function SiteBar({ home = false }: { home?: boolean }) {
         {links.map(({ href, label }) => (
           <Link
             key={href}
-            href={href === "/" && home ? "#nhap-lieu" : href}
-            aria-current={
-              (
-                href === "/"
-                  ? path === "/" || path === "/la-so"
-                  : path.startsWith(href)
-              )
-                ? "page"
-                : undefined
-            }
+            href={href}
+            aria-current={path.startsWith(href) ? "page" : undefined}
             onClick={() => setOpen(false)}
           >
             {label}

@@ -195,7 +195,7 @@ body:has(.lbs) .sky-mist {
   gap: 4%;
   min-height: calc(100svh - var(--bar) - 116px);
 }
-.lbs-entry:has(+ .lbs-guide) {
+.lbs-guide + .lbs-entry {
   min-height: calc(100svh - var(--bar) - 158px);
 }
 .lbs-intro {
@@ -425,7 +425,7 @@ body:has(.lbs) .sky-mist {
   gap: 12px;
   color: #f6efd7;
   max-width: 980px;
-  margin: 12px auto 0;
+  margin: 0 auto 12px;
   font-size: 13px;
 }
 .lbs-guide strong {
@@ -508,7 +508,7 @@ body:has(.lbs) .sky-mist {
     opacity: 0.65;
   }
 }
-.lbs-pages article:first-child {
+.lbs-pages article[data-cover="true"] {
   display: grid;
   justify-items: center;
   align-content: center;
@@ -550,7 +550,12 @@ body:has(.lbs) .sky-mist {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 14mm;
+    margin: 18mm 18mm 20mm;
+    @bottom-center {
+      content: counter(page);
+      font-size: 9pt;
+      color: #594728;
+    }
   }
   body:has(.lbs)
     :is(
@@ -606,7 +611,7 @@ body:has(.lbs) .sky-mist {
     break-after: page;
     animation: none;
   }
-  .lbs-pages article:first-child {
+  .lbs-pages article[data-cover="true"] {
     min-height: 230mm;
     padding: 35mm 0;
     text-align: center;
@@ -1038,7 +1043,7 @@ body:has(.lbs) .sky-mist {
     padding: 20px 32% 20px var(--pad);
     color: #ffedc2;
     background:
-      linear-gradient(90deg, #132e26 2%, transparent 55%) right center no-repeat,
+      linear-gradient(90deg, #132e26 2%, transparent 72%) right center no-repeat,
       url("/images/thien-cau.webp") right center/auto 150% no-repeat #132e26;
     background-size:
       495px 100%,
@@ -1057,23 +1062,23 @@ body:has(.lbs) .sky-mist {
   .lbs-book > h2 {
     color: var(--gold);
   }
-  .lbs-pages article:first-child {
+  .lbs-pages article[data-cover="true"] {
     background: #173831 url("/images/paper-grain.png");
     color: #efd49c;
     border-color: #cba86c;
     gap: 12px;
     padding: 14px;
   }
-  .lbs-pages article:first-child h2 {
+  .lbs-pages article[data-cover="true"] h2 {
     font:
       400 clamp(42px, 6vw, 80px) / 1.35 VietBrush,
       var(--serif);
     color: #fff1cf;
   }
-  .lbs-pages article:first-child h3 {
+  .lbs-pages article[data-cover="true"] h3 {
     font-size: 20px;
   }
-  .lbs-pages article:first-child svg {
+  .lbs-pages article[data-cover="true"] svg {
     width: min(36vw, 200px);
   }
   .lbs-pages article:not(:first-child) h2 {
@@ -1189,7 +1194,7 @@ body:has(.lbs) .sky-mist {
     padding-top: 10px;
   }
   .lbs-entry,
-  .lbs-entry:has(+ .lbs-guide) {
+  .lbs-guide + .lbs-entry {
     display: block;
     max-width: 610px;
     min-height: auto;
@@ -1455,10 +1460,20 @@ body:has(.lbs) .sky-mist {
   .lbs-report header > h1 {
     font-size: 26px;
     min-height: 84px;
-    padding-right: 32%;
+    padding-right: 34%;
+    text-wrap: balance;
+    background-image:
+      linear-gradient(
+        90deg,
+        #132e26 0%,
+        #132e26 57%,
+        #132e26aa 71%,
+        transparent 91%
+      ),
+      url("/images/thien-cau.webp");
     background-size:
-      310px 100%,
-      auto 123%;
+      100% 100%,
+      auto 100%;
     margin-bottom: 14px;
   }
   .lbs-top > strong {

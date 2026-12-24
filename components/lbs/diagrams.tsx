@@ -55,9 +55,23 @@ export function Diagram({ id, result }: { id: string; result: Result }) {
         className="lbs-diagram"
         role="img"
         aria-label="Vòng ngũ hành"
-        viewBox="-150 -132 300 264"
+        viewBox="-150 -132 300 350"
       >
         <circle r="90" fill="none" stroke="#9eaa92" />
+        {counts.map((n, i) => (
+          <g key={i} transform={"translate(" + (i * 56 - 112) + " 190)"}>
+            <rect
+              y={-n * 8}
+              height={n * 8}
+              width="30"
+              x="-15"
+              fill={["#235b43", "#9d412e", "#835734", "#515957", "#28546b"][i]}
+            />
+            <text y="16" fontSize="12" textAnchor="middle">
+              {["Mộc", "Hỏa", "Thổ", "Kim", "Thủy"][i]}
+            </text>
+          </g>
+        ))}
         {counts.map((value, i) => (
           <g
             key={i}

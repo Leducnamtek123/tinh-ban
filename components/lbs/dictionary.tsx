@@ -28,11 +28,13 @@ export function TermDialog({
   result,
   close,
   read,
+  link,
 }: {
   term: string | MucTuDien;
   result?: Result;
   close: () => void;
   read?: (title: string) => void;
+  link?: boolean;
 }) {
   const [reply, set] = useState("");
   const [busy, wait] = useState(false);
@@ -158,7 +160,7 @@ export function TermDialog({
         ) : (
           <p>Chưa có mục từ riêng cho ký hiệu này.</p>
         )}
-        {read && (
+        {(read || link) && (
           <Link
             href={
               "/tu-dien?q=" + encodeURIComponent(entry?.ten ?? String(term))

@@ -34,7 +34,7 @@ const steps = [
     "Gõ từ khóa để tìm trang và phương pháp.",
   ],
   [
-    ".lbs-top button:nth-child(3)",
+    ".lbs-top [aria-label='Trạng thái']",
     "Trạng thái",
     "Kiểm tra mạng và bản ngoại tuyến trước khi rời mạng.",
   ],

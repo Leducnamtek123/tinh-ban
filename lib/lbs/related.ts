@@ -1,3 +1,4 @@
+import { z } from "zod";
 export type VaiLq = "PARENT" | "SIBLING" | "SPOUSE" | "CHILD";
 export const VAI_LQ: Record<
   VaiLq,
@@ -281,4 +282,58 @@ export const NEN_TRANH: Record<
   },
 };
 
-/* ---------- Tôi lúc sinh và tôi bây giờ ---------- */
+export function parseTimeline(
+  raw: unknown,
+  people: NguoiLq[],
+  age: number,
+): NguoiLq[] {
+  const year = z.number().int().min(0).max(age);
+  const interval = z
+    .object({
+      from_age: year,
+      to_age: year.nullable(),
+      is_current: z.boolean(),
+    })
+    .refine(
+      (p) =>
+        p.is_current === (p.to_age === null) &&
+        (p.to_age === null || p.from_age <= p.to_age),
+    );
+  const relative = z.object({
+    role: z.enum(THU_TU_VAI),
+    profile_token: z.string(),
+    cohabitation_periods: z.array(interval).max(age + 1),
+  });
+  const source = z
+    .object({
+      related_profiles_timeline: z.object({
+        primary_profile_token: z.literal("primary"),
+        privacy_scope: z.literal("b2c_reflective_only"),
+        b2b_allowed: z.literal(false),
+        max_weight_l1: z.literal(0),
+        related_profiles: z.array(relative).length(people.length),
+      }),
+    })
+    .parse(raw).related_profiles_timeline;
+  return people.map((person) => {
+    const incoming = source.related_profiles.find(
+      (x) => x.profile_token === person.profile_token,
+    );
+    if (!incoming) throw Error("Sai thứ tự hồ sơ");
+    const periods = incoming.cohabitation_periods.sort(
+      (a, b) => a.from_age - b.from_age,
+    );
+    if (
+      periods.some(
+        (p, i) => i > 0 && p.from_age <= (periods[i - 1].to_age ?? age),
+      )
+    )
+      throw Error("Khoảng trùng");
+    return {
+      ...person,
+      role: incoming.role,
+      primary_palace_link: VAI_LQ[incoming.role].cung[0],
+      cohabitation_periods: periods,
+    };
+  });
+}

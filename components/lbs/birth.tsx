@@ -37,10 +37,12 @@ import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
 
 export function Birth360({
   previous,
+  saved,
   initial = "",
   onRead,
 }: {
   previous?: Profile;
+  saved?: boolean;
   initial?: string;
   onRead: (result: Result) => void;
 }) {
@@ -467,8 +469,14 @@ export function Birth360({
                 <Button variant="outline" onClick={() => check(undefined)}>
                   Chỉnh sửa
                 </Button>
-                <Button className="primary" onClick={() => onRead(review)}>
-                  Xem kết quả
+                <Button
+                  className="primary"
+                  onClick={() => {
+                    check(undefined);
+                    onRead(review);
+                  }}
+                >
+                  {saved && original ? "Lưu thay đổi và xem" : "Xem kết quả"}
                 </Button>
               </div>
             </>

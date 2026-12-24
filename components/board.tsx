@@ -45,14 +45,25 @@ export function Board({
     >
       {chart.houses.map((h, i) => {
         const [row, col] = position[i];
+        const marks = annotations?.[i] ?? [];
+        const heading: string[] = lookup
+          ? marks.filter((m) => m === "Tuần" || m === "Triệt")
+          : [];
         const bits = !small ? (
           <>
-            <HouseInscription h={h} detailed={!!lookup} byGroup={byGroup} />
-            {annotations?.[i]?.map((text) => (
-              <span className="lbs-mark" data-term={text} key={text}>
-                {text}
-              </span>
-            ))}
+            <HouseInscription
+              markers={heading}
+              h={h}
+              detailed={!!lookup}
+              byGroup={byGroup}
+            />
+            {marks
+              .filter((m) => !heading.includes(m))
+              .map((text) => (
+                <span className="lbs-mark" data-term={text} key={text}>
+                  {text}
+                </span>
+              ))}
           </>
         ) : (
           <>
@@ -82,6 +93,7 @@ export function Board({
                     ? "trine"
                     : undefined
             }
+            data-destiny={h.title === "Mệnh"}
             aria-pressed={selected === h.title}
             onClick={(event) => {
               const term =

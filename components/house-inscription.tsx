@@ -1,6 +1,7 @@
 import { hanhSao, TEN_HANH } from "@/lib/lbs/dictionary/la-so-them";
 import { NHOM_PHU_THEM } from "@/lib/lbs/dictionary/an-phu-tinh";
 import { PHU_Y } from "@/lib/lbs/dictionary/doc-cung-text";
+import { SAO_CHINH } from "@/lib/lbs/dictionary/tu-dien-chi-tiet";
 import { elements, majorStar } from "@/lib/lbs/stars";
 import type { House } from "@/lib/types";
 
@@ -8,15 +9,31 @@ export function HouseInscription({
   h,
   detailed,
   byGroup,
+  markers,
 }: {
   h: House;
   detailed?: boolean;
   byGroup?: boolean;
+  markers?: string[];
 }) {
+  const changes = new Map(
+    h.transformations?.map((v) => {
+      const [name, mark] = v.split(" · ");
+      return [name, mark];
+    }),
+  );
+  const minor = detailed
+    ? [...h.minor].sort((a, b) => order(a) - order(b))
+    : h.minor;
   return (
     <>
       <span className="inscription-meta">
         <span data-term={h.stemBranch}>{h.stemBranch}</span>
+        {markers?.map((m) => (
+          <b key={m} data-term={m}>
+            {m}
+          </b>
+        ))}
         <span data-term="Đại vận">
           ĐV {h.periodStart}–{h.periodEnd}
         </span>
@@ -33,12 +50,16 @@ export function HouseInscription({
               <span
                 data-term={s}
                 key={s}
-                style={{ color: star.color }}
+                style={{ color: detailed && byGroup ? "#184937" : star.color }}
                 title={star.description}
               >
                 {detailed && star.code ? (
                   <>
+                    {!byGroup &&
+                      SAO_CHINH[s] &&
+                      (SAO_CHINH[s].amDuong === "Dương" ? "+" : "−")}
                     {s} <span data-term={star.code}>({star.code})</span>
+                    {changes.has(s) && <Mark name={changes.get(s)!} />}
                   </>
                 ) : (
                   star.label
@@ -51,11 +72,17 @@ export function HouseInscription({
         )}
       </span>
       <span className="inscription-minor">
-        {h.minor.map((s) => (
-          <MinorStar key={s} name={s} detailed={detailed} byGroup={byGroup} />
+        {minor.map((s) => (
+          <MinorStar
+            key={s}
+            name={s}
+            detailed={detailed}
+            byGroup={byGroup}
+            mark={changes.get(s)}
+          />
         ))}
       </span>
-      {!!h.transformations?.length && (
+      {!detailed && !!h.transformations?.length && (
         <span className="inscription-hoa">
           {h.transformations.map((s) => (
             <span key={s} data-term={s}>
@@ -75,18 +102,34 @@ export function HouseInscription({
     </>
   );
 }
+function groupOf(name: string) {
+  return NHOM_PHU_THEM[name] ?? PHU_Y[name]?.nhom;
+}
+function order(name: string) {
+  const group = groupOf(name);
+  return group === "ho-tro" ? 0 : group === "de-y" ? 2 : 1;
+}
+function Mark({ name }: { name: string }) {
+  return (
+    <span className="star-mark" data-term={name}>
+      {name}
+    </span>
+  );
+}
 function MinorStar({
+  mark,
   name,
   detailed,
   byGroup,
 }: {
   name: string;
+  mark?: string;
   detailed?: boolean;
   byGroup?: boolean;
 }) {
   if (!detailed) return <span>{name}</span>;
   const element = hanhSao(name);
-  const group = NHOM_PHU_THEM[name] ?? PHU_Y[name]?.nhom;
+  const group = groupOf(name);
   const color = byGroup
     ? group === "ho-tro"
       ? "#17543b"
@@ -97,8 +140,9 @@ function MinorStar({
       ? elements[TEN_HANH[element] as keyof typeof elements]
       : undefined;
   return (
-    <span data-term={name} style={{ color }}>
+    <span data-term={name} data-change={mark} style={{ color }}>
       {name}
+      {mark && <Mark name={mark} />}
     </span>
   );
 }

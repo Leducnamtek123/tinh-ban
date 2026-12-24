@@ -60,6 +60,7 @@ export function ConsentSettings() {
   );
 }
 export function Profiles({
+  hidden,
   vault,
   update,
   load,
@@ -67,6 +68,7 @@ export function Profiles({
   edit,
 }: {
   vault: Vault;
+  hidden: boolean;
   update: (v: Vault) => boolean;
   load: (p: Profile) => void;
   edit: (p: Profile) => void;
@@ -154,7 +156,7 @@ export function Profiles({
           <p>
             Chọn “Lưu hồ sơ” khi xem lá số để mở lại hoặc so sánh trên máy này.
           </p>
-          <Link href="/ho-so">Lập lá số</Link>
+          <Link href="/lap-la-so">Lập lá số</Link>
         </div>
       )}
       {[...profiles]
@@ -174,7 +176,9 @@ export function Profiles({
                 }
               />
               {p.favorite ? "★ " : ""}
-              {p.birth.name || "Ẩn danh"} · {formatDate(p.birth)}
+              {hidden
+                ? "Hồ sơ " + (profiles.indexOf(p) + 1)
+                : (p.birth.name || "Ẩn danh") + " · " + formatDate(p.birth)}
             </label>
             <div className="lbs-row">
               <button onClick={() => load(p)}>Mở hồ sơ</button>
@@ -217,7 +221,7 @@ export function Profiles({
                 </div>
               </details>
             </div>
-            {p.note && <p>{p.note}</p>}
+            {!hidden && p.note && <p>{p.note}</p>}
           </div>
         ))}
       {!!profiles.length && (
@@ -338,7 +342,10 @@ export function Compare({
           hidden={hidden}
         />
       )}
-      <button onClick={() => window.print()}>In so sánh / PDF</button>
+      <div className="lbs-row">
+        <Link href="/lap-la-so">Lập thêm lá số</Link>
+        <button onClick={() => window.print()}>In so sánh / PDF</button>
+      </div>
     </section>
   );
 }

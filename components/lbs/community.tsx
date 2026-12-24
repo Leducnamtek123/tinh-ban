@@ -78,6 +78,14 @@ export function Community({ review = false }: { review?: boolean }) {
   function submit() {
     const check = kiemBai(text, consent);
     if (!check.duoc) return report(check.lyDo[0]);
+    const author = anonymous
+      ? "Ẩn danh"
+      : preferences().display || "Thành viên";
+    const identity = kiemBai(author, true);
+    if (!identity.duoc)
+      return report(
+        "Tên hiển thị không hợp lệ. Chọn ẩn danh hoặc sửa tên trong Cá nhân hóa.",
+      );
     const amount = campaign ? Number(budget) : 0;
     if (campaign && !/^\d{1,12}$/.test(budget))
       return report("Nhập ngân sách mẫu bằng số nguyên, tối đa 12 chữ số.");
@@ -92,7 +100,7 @@ export function Community({ review = false }: { review?: boolean }) {
       {
         id: crypto.randomUUID(),
         room,
-        author: anonymous ? "Ẩn danh" : preferences().display || "Thành viên",
+        author,
         text: text.trim(),
         type: campaign ? LOAI_TAI_TRO.find((t) => t.id === kind)!.ten : "",
         budget: amount,
