@@ -66,9 +66,28 @@ import { TuVi, Lines } from "./reader";
 import { Assistant } from "./assistant";
 import { example, formatDate } from "@/lib/types";
 import { Suspense } from "react";
+import { ReadingBook } from "./book";
+import { Admin } from "./admin";
+import { deXuatTuThuVien } from "@/lib/lbs/staff";
+import { Community } from "./community";
+import { SelectionHelp } from "./selection";
+import { Calendar } from "./calendar";
+import { Dictionary } from "./dictionary";
+import { Topics } from "./topics";
+import { Personalization } from "./preferences";
+import { preferences } from "@/lib/lbs/preferences";
+import { LICH } from "@/lib/lbs/calendar/lich-ton-giao";
+import { SquarePen } from "lucide-react";
 import "./workspace.css";
+import "./features.css";
 
 const pages = [
+  ["/lap-la-so", "Lập lá số"],
+  ["/tu-dien", "Từ điển"],
+  ["/ngay-tot", "Ngày tốt"],
+  ["/chuyen-de", "Chuyên đề"],
+  ["/ca-nhan-hoa", "Cá nhân hóa"],
+  ["/cong-dong", "Cộng đồng"],
   ["/ho-so", "Tinh Bàn 360"],
   ["/so-sanh", "So sánh"],
   ["/tu-soi", "Tự soi bẩm sinh"],
@@ -79,13 +98,18 @@ const pages = [
   ["/quan-tri", "Quản trị"],
   ["/huong-dan", "Hướng dẫn"],
   ["/thu-vien", "Thư viện"],
-  ["/la-so/mau", "Lá số mẫu"],
+  ["/ho-so?mau=1", "Lá số mẫu"],
 ];
 const navigation = pages.filter(([href]) =>
   ["/ho-so", "/tu-soi", "/so-sanh", "/kien-thuc", "/ca-nhan"].includes(href),
 );
 const shortcuts = [
   ...pages.map(([href, name]) => ({ href, name, group: "Trang" })),
+  ...LICH.map((l) => ({
+    href: "/ngay-tot?lich=" + l.id,
+    name: l.ten,
+    group: "Lịch",
+  })),
   ...systems.map(([id, name, group]) => ({
     href: "/ho-so?xem=" + id,
     name,
@@ -118,6 +142,18 @@ function Workspace() {
   const [storageError, setStorageError] = useState("");
   const [ready, start] = useState(false);
   const [hidden, hide] = useState(query.has("an"));
+  const [prefs, apply] = useState(preferences);
+  const [collapsed, collapse] = useState(false);
+  useEffect(() => {
+    if (prefs.dock !== "tu-an") return;
+    let previous = window.scrollY;
+    function scroll() {
+      collapse(window.scrollY > 90 && window.scrollY > previous);
+      previous = window.scrollY;
+    }
+    window.addEventListener("scroll", scroll, { passive: true });
+    return () => window.removeEventListener("scroll", scroll);
+  }, [prefs.dock]);
   const [admin, role] = useState(false);
   const [popup, open] = useState("");
   const [category, chooseCategory] = useState(groups[0]);
@@ -222,9 +258,13 @@ function Workspace() {
           .join(" "),
       );
     }
+    const savedPrefs = preferences();
+    apply(savedPrefs);
+    if (savedPrefs.hidden) hide(true);
     if (section) incoming.current ??= consume();
     const entry = incoming.current;
-    if (entry && "text" in entry) {
+    if (section && query.has("mau")) void load(fromBirth(example), false);
+    else if (entry && "text" in entry) {
       current = undefined;
       write(entry.text);
     } else if (entry && "edit" in entry) {
@@ -234,7 +274,12 @@ function Workspace() {
       current = undefined;
       void load(fromBirth(entry.birth));
     } else if (current && !query.has("moi")) setResult(current);
-    else if (latest && section && !query.has("moi")) void load(latest, false);
+    else if (
+      latest &&
+      (section || ["/tu-dien", "/ngay-tot", "/chuyen-de"].includes(path)) &&
+      !query.has("moi")
+    )
+      void load(latest, false);
     role(administrator);
     start(true);
     return () => {
@@ -354,6 +399,32 @@ function Workspace() {
       localStorage.setItem(knowledgeKey, text);
       loaded.current.docs = text;
       setDocs(next);
+      if (admin)
+        try {
+          deXuatTuThuVien(
+            next
+              .filter(
+                (d) =>
+                  d.shared &&
+                  d.active &&
+                  !docs.some(
+                    (prev) =>
+                      prev.text === d.text &&
+                      prev.shared &&
+                      prev.active &&
+                      prev.scope === d.scope,
+                  ),
+              )
+              .map((d) => ({
+                id: d.scope,
+                ten: "Tài liệu chung",
+                cach_xem: [d.scope === "all" ? "tat-ca" : d.scope],
+              })),
+          );
+        } catch {
+          report("Đã lưu tài liệu nhưng chưa gửi được đề xuất bài học.");
+          return true;
+        }
       report("");
       return true;
     } catch {
@@ -380,11 +451,13 @@ function Workspace() {
       vault={vault}
       update={update}
       load={(p) => void load(p)}
+      edit={(p) => enter("", p)}
       compare={compare}
     />
   );
   const assistant = result && (
     <Assistant
+      slug={system[0]}
       key={JSON.stringify([
         result.profile.id,
         system[0],
@@ -420,7 +493,7 @@ function Workspace() {
             <button onClick={() => enter("", result.profile)}>
               Sửa thông tin sinh
             </button>
-            <button onClick={() => enter()}>Lập lá số mới</button>
+            <Link href="/lap-la-so">Lập lá số mới</Link>
             <Link href="/so-sanh">So sánh</Link>
             <button onClick={exportProfile}>Tải hồ sơ .lbs</button>
             <Link
@@ -434,7 +507,11 @@ function Workspace() {
     </div>
   );
   return (
-    <div className="lbs">
+    <div
+      className="lbs"
+      data-font={prefs.font}
+      data-dock={prefs.dock === "tu-an" && collapsed ? "an" : prefs.dock}
+    >
       {dialog}
       <header className="lbs-top">
         <Link className="lbs-brand" href="/">
@@ -475,6 +552,41 @@ function Workspace() {
         {message && <p role="status">{message}</p>}
         {ready && (
           <>
+            <SelectionHelp slug={system[0]} />
+            {path === "/cong-dong" && <Community />}
+            {path === "/lap-la-so" && (
+              <div className="standalone">
+                <Birth360
+                  onRead={(v) => {
+                    show(v);
+                    router.push(
+                      "/ho-so?xem=" + (v.chart ? "tu-vi" : "am-lich"),
+                    );
+                  }}
+                />
+              </div>
+            )}
+            {path === "/ngay-tot" && (
+              <Calendar
+                key={query.get("lich")}
+                initial={query.get("lich") || "am"}
+                birthYear={result?.dates.lunar.year}
+              />
+            )}
+            {path === "/tu-dien" && (
+              <Dictionary result={result} initial={query.get("q") || ""} />
+            )}
+            {path === "/ca-nhan-hoa" && <Personalization apply={apply} />}
+            {path === "/chuyen-de" && (
+              <section className="lbs-card">
+                <h1>Chuyên đề</h1>
+                {result ? (
+                  <Topics result={result} />
+                ) : (
+                  <Link href="/lap-la-so">Lập lá số để xem chuyên đề</Link>
+                )}
+              </section>
+            )}
             {section && !result && (
               <>
                 <div className="lbs-entry">
@@ -512,6 +624,11 @@ function Workspace() {
                 {path === "/ho-so" && !edit && !draft && (
                   <Guide replay={query.has("huong-dan")} />
                 )}
+                <nav className="feature-links">
+                  <Link href="/tu-dien">Từ điển</Link>
+                  <Link href="/ngay-tot">Ngày tốt</Link>
+                  <Link href="/cong-dong">Cộng đồng</Link>
+                </nav>
                 {profiles}
               </>
             )}
@@ -582,6 +699,23 @@ function Workspace() {
                           </SelectGroup>
                         ))}
                         <SelectGroup>
+                          <SelectLabel>Tra cứu</SelectLabel>
+                          <SelectItem value="/chuyen-de">Chuyên đề</SelectItem>
+                          <SelectItem value="/tu-dien">Từ điển</SelectItem>
+                        </SelectGroup>
+                        <SelectGroup>
+                          <SelectLabel>Lịch</SelectLabel>
+                          <SelectItem value="/ngay-tot">Ngày tốt</SelectItem>
+                          {LICH.map((l) => (
+                            <SelectItem
+                              key={l.id}
+                              value={"/ngay-tot?lich=" + l.id}
+                            >
+                              {l.id === "am" ? "Lịch âm xem ngày" : l.ten}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                        <SelectGroup>
                           <SelectLabel>Bẩm sinh</SelectLabel>
                           {traits.map((t) => (
                             <SelectItem
@@ -623,6 +757,12 @@ function Workspace() {
                     ) : (
                       <article>
                         <h2>{system[1]}</h2>
+                        <ReadingBook
+                          title={system[1]}
+                          result={result}
+                          hidden={hidden}
+                          lines={rows}
+                        />
                         <Diagram id={system[0]} result={result} />
                         <Lines lines={rows} />
                       </article>
@@ -682,6 +822,11 @@ function Workspace() {
                     <SelectItem value="admin">Quản trị</SelectItem>
                   </FormSelect>
                 </label>
+                <Link href="/ca-nhan-hoa">
+                  <Settings />
+                  Cá nhân hóa {prefs.display && "· " + prefs.display}
+                  <ChevronRight />
+                </Link>
                 <LockSettings />
                 <Link href="/ca-nhan">
                   <UserRound size={18} />
@@ -728,13 +873,7 @@ function Workspace() {
               <section className="lbs-card">
                 <h1>Quản trị demo</h1>
                 {admin ? (
-                  <>
-                    <p>
-                      {vault.profiles.length} hồ sơ · {docs.length} tài liệu
-                      trên máy
-                    </p>
-                    <Link href="/kien-thuc">Quản lý thư viện chung</Link>
-                  </>
+                  <Admin profiles={vault.profiles.length} docs={docs.length} />
                 ) : (
                   <Link href="/tai-khoan">
                     Chọn vai trò quản trị trong tài khoản demo
@@ -749,6 +888,13 @@ function Workspace() {
         <Link href="/">
           <Home />
           Trang chủ
+        </Link>
+        <Link
+          href="/lap-la-so"
+          aria-current={path === "/lap-la-so" ? "page" : undefined}
+        >
+          <SquarePen />
+          Lập lá số
         </Link>
         <Link
           href="/ho-so"

@@ -1,5 +1,5 @@
 "use client";
-import { useRef } from "react";
+import { useState, useRef } from "react";
 import { Board } from "../board";
 import { formatDate } from "@/lib/types";
 import type { Result } from "@/lib/lbs/compute";
@@ -8,41 +8,7 @@ import { schools } from "@/lib/lbs/systems";
 import { Lines } from "./reader";
 import { Diagram } from "./diagrams";
 
-// Export the rendered document only. React has already escaped profile text.
-function exportReport(source: HTMLElement, newTab: boolean) {
-  const copy = source.cloneNode(true) as HTMLElement;
-  copy.querySelectorAll("button,select").forEach((el) => el.remove());
-  const styles = [
-    ...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'),
-  ]
-    .map((link) => {
-      try {
-        return [...(link.sheet?.cssRules || [])]
-          .map((rule) => rule.cssText)
-          .join("\n");
-      } catch {
-        return "";
-      }
-    })
-    .join("\n");
-  const html =
-    '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Luận giải Tinh Bàn</title><style>' +
-    styles +
-    '</style><body><main class="lbs">' +
-    copy.outerHTML +
-    "</main></body></html>";
-  const url = URL.createObjectURL(
-    new Blob([html], { type: "text/html;charset=utf-8" }),
-  );
-  if (newTab) window.open(url, "_blank", "noopener,noreferrer");
-  else {
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "luan-giai.html";
-    link.click();
-  }
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
-}
+import { exportReport } from "@/lib/lbs/export-report";
 export function Report({
   result,
   system,
@@ -56,6 +22,7 @@ export function Report({
   hidden: boolean;
   hide: () => void;
 }) {
+  const [mono, toggle] = useState(false);
   const content = useRef<HTMLElement>(null);
   const { chart, profile } = result;
   const tuvi = system[0] === "tu-vi" && chart;
@@ -72,6 +39,9 @@ export function Report({
         <details>
           <summary>Thêm …</summary>
           <div>
+            <button aria-pressed={mono} onClick={() => toggle(!mono)}>
+              In đen trắng
+            </button>
             <button onClick={() => window.print()}>In</button>
             <button onClick={() => exportReport(content.current!, true)}>
               Mở thẻ mới
@@ -82,7 +52,7 @@ export function Report({
           </div>
         </details>
       </div>
-      <section className="lbs-card lbs-report" ref={content}>
+      <section className="lbs-card lbs-report" data-mono={mono} ref={content}>
         <header>
           <h1>Luận giải {system[1]}</h1>
           {!hidden && (

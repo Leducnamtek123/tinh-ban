@@ -1,3 +1,4 @@
+import { completeStars } from "./chart-details";
 import { parseChart } from "../chart";
 import { formatDate, type Birth, type Chart } from "../types";
 import { profileSchema, type Profile } from "./systems";
@@ -74,7 +75,7 @@ export async function calculate(input: Profile): Promise<Result> {
   return {
     profile,
     dates: { solar, lunar, yearName, monthName, dayName },
-    chart: profile.mode === "unknown" ? null : chart,
+    chart: profile.mode === "unknown" ? null : completeStars(chart, profile),
     transformations,
     difference,
   };

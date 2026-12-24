@@ -42,6 +42,7 @@ export function majorStar(name: string, branch: string) {
   if (!code) return { label: name, description: "Chưa tính", color: undefined };
   const element = position[0];
   return {
+    code,
     label: name + " (" + code + ")",
     description: element + " · " + dignity[code],
     color: elements[element],

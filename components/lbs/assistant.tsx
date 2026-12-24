@@ -1,5 +1,7 @@
 "use client";
 import { Button } from "../ui/button";
+import { gopY, loiVaiTro } from "@/lib/lbs/staff";
+import { aiDangDung } from "@/lib/lbs/management";
 import { Textarea } from "../ui/textarea";
 import { useState, useEffect } from "react";
 import type { Result } from "@/lib/lbs/compute";
@@ -13,10 +15,12 @@ export function Assistant({
   docs,
   rows,
   enter,
+  slug,
 }: {
   result: Result;
   docs: Documents;
   rows: string[];
+  slug: string;
   enter: (v: string) => void;
 }) {
   const expanded = useExpandedField();
@@ -24,7 +28,7 @@ export function Assistant({
   const [response, reply] = useState("");
   const [model, setModel] = useState(false);
   useEffect(() => {
-    if (bridge() || !navigator.onLine) return;
+    if (aiDangDung() || bridge() || !navigator.onLine) return;
     const controller = new AbortController();
     fetch("/api/lbs/assistant", { signal: controller.signal })
       .then((r) => r.json())
@@ -32,6 +36,10 @@ export function Assistant({
       .catch(() => setModel(false));
     return () => controller.abort();
   }, []);
+  const [comment, edit] = useState("");
+  const [issue, report] = useState("");
+  const [feedback, sent] = useState(false);
+  const { ai } = loiVaiTro(slug);
   const [busy, wait] = useState(false);
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
   return (
@@ -76,7 +84,10 @@ export function Assistant({
             onClick={async () => {
               wait(true);
               try {
-                reply(await answer(draft, result, docs, rows, model));
+                edit("");
+                report("");
+                sent(false);
+                reply(await answer(draft, result, docs, rows, model, slug));
               } finally {
                 wait(false);
               }
@@ -88,7 +99,42 @@ export function Assistant({
       </div>
       {response && (
         <>
+          <strong>{aiDangDung() ? "Trên máy" : ai.ten}</strong>
           <p role="status">{response}</p>
+          {feedback ? (
+            <small>Đã ghi nhận góp ý.</small>
+          ) : (
+            <div>
+              <details>
+                <summary>Góp ý cho quản trị</summary>
+                <Textarea
+                  aria-label="Góp ý"
+                  placeholder="Bỏ thông tin riêng tư trước khi gửi báo lỗi"
+                  value={comment}
+                  maxLength={600}
+                  onChange={(e) => edit(e.target.value)}
+                />
+              </details>
+              {issue && <p role="alert">{issue}</p>}
+              <div className="lbs-row">
+                {(["thich", "bao-loi"] as const).map((type) => (
+                  <Button
+                    key={type}
+                    onClick={() => {
+                      try {
+                        gopY(ai.ma, type, comment);
+                        sent(true);
+                      } catch {
+                        report("Chưa lưu được góp ý.");
+                      }
+                    }}
+                  >
+                    {type === "thich" ? "Hữu ích" : "Báo lỗi"}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
           <Button
             variant="secondary"
             onClick={() => {

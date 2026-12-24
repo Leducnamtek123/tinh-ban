@@ -1,0 +1,966 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tinh Bàn (App 1 · tuvi.lbs) · Kết nối AILA Chat và infoHR",
+    "version": "1.0.0",
+    "description": "Hợp đồng API bản demo, chưa có máy chủ thật. AILA Chat gửi ngày giờ sinh để App 1 lập lá số và trả bản luận giải vào thư viện AILA Chat. infoHR gửi để nhận phần mô tả chỉ về con người và công việc. Chỉ mô tả, không chấm điểm; không sức khỏe, con cái, hôn nhân, tiền bạc."
+  },
+  "servers": [
+    {
+      "url": "/api/lbs/tuvi/v1",
+      "description": "Đường dẫn tương đối trên máy chủ AILA (chưa triển khai)"
+    }
+  ],
+  "security": [
+    {
+      "AilaOAuth": []
+    }
+  ],
+  "paths": {
+    "/aila-chat/luan-giai": {
+      "post": {
+        "summary": "Lập lá số và trả bản luận giải vào thư viện AILA Chat",
+        "operationId": "luanGiaiChoAilaChat",
+        "security": [
+          {
+            "AilaOAuth": [
+              "lbs.tuvi.luan-giai"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Bằng maYeuCau"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YeuCauAilaChat"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Xong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KetQuaAilaChat"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "YEU_CAU_SAI, PHIEN_BAN_KHONG_HO_TRO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "CHUA_DANG_NHAP",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "KHONG_DU_QUYEN, CHUA_CO_DONG_Y",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TRUNG_YEU_CAU",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NGAY_SINH_KHONG_HOP_LE, CACH_XEM_KHONG_CO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "QUA_GIOI_HAN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "LOI_MAY_CHU",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KET_NOI_DANG_TAT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/infohr/luan-giai": {
+      "post": {
+        "summary": "Trả phần mô tả con người và công việc về infoHR",
+        "operationId": "luanGiaiChoInfoHr",
+        "security": [
+          {
+            "AilaOAuth": [
+              "lbs.tuvi.infohr"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Bằng maYeuCau"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YeuCauInfoHr"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Xong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KetQuaInfoHr"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "YEU_CAU_SAI, PHIEN_BAN_KHONG_HO_TRO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "CHUA_DANG_NHAP",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "KHONG_DU_QUYEN, CHUA_CO_DONG_Y",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TRUNG_YEU_CAU",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NGAY_SINH_KHONG_HOP_LE, MUC_DICH_BI_CAM, PHAM_VI_BI_CAM",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "QUA_GIOI_HAN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "LOI_MAY_CHU",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KET_NOI_DANG_TAT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/infohr/ho-so/{maHoSo}": {
+      "delete": {
+        "summary": "Xóa phần đã gửi theo yêu cầu của người được xem",
+        "operationId": "xoaHoSoInfoHr",
+        "security": [
+          {
+            "AilaOAuth": [
+              "lbs.tuvi.xoa"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "maHoSo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Đã xóa"
+          },
+          "401": {
+            "description": "CHUA_DANG_NHAP",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "KHONG_DU_QUYEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "LOI_MAY_CHU",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loi"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/trang-thai": {
+      "get": {
+        "summary": "Phiên bản và tình trạng hai kết nối",
+        "operationId": "trangThai",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Tình trạng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "phienBan": {
+                      "type": "string"
+                    },
+                    "ailaChat": {
+                      "enum": [
+                        "bat",
+                        "tat"
+                      ]
+                    },
+                    "infoHr": {
+                      "enum": [
+                        "bat",
+                        "tat"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "luanGiaiXong": {
+      "post": {
+        "summary": "App 1 báo kết quả về địa chỉ gọi lại đã đăng ký (khi xử lý lâu hơn 10 giây)",
+        "parameters": [
+          {
+            "name": "X-LBS-Chu-Ky",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "HMAC-SHA256 của thân yêu cầu"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/KetQuaAilaChat"
+                  },
+                  {
+                    "$ref": "#/components/schemas/KetQuaInfoHr"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã nhận"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "AilaOAuth": {
+        "type": "oauth2",
+        "description": "Đăng nhập AILA (OAuth 2.0). AILA Chat dùng mã cấp cho người dùng (authorization code + PKCE); infoHR dùng mã máy với máy (client credentials) gắn với một tổ chức.",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "/aila/oauth/authorize",
+            "tokenUrl": "/aila/oauth/token",
+            "scopes": {
+              "lbs.tuvi.luan-giai": "Lập lá số và trả bản luận giải vào thư viện AILA Chat của chính người dùng",
+              "lbs.tuvi.infohr": "Trả phần mô tả con người và công việc về infoHR, khi người được xem đã đồng ý",
+              "lbs.tuvi.xoa": "Xóa bản đã gửi theo yêu cầu của người được xem"
+            }
+          },
+          "clientCredentials": {
+            "tokenUrl": "/aila/oauth/token",
+            "scopes": {
+              "lbs.tuvi.luan-giai": "Lập lá số và trả bản luận giải vào thư viện AILA Chat của chính người dùng",
+              "lbs.tuvi.infohr": "Trả phần mô tả con người và công việc về infoHR, khi người được xem đã đồng ý",
+              "lbs.tuvi.xoa": "Xóa bản đã gửi theo yêu cầu của người được xem"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "NguoiDuocXem": {
+        "type": "object",
+        "required": [
+          "gioiTinh",
+          "lich",
+          "ngay",
+          "thang",
+          "nam"
+        ],
+        "properties": {
+          "ten": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Tên để in và tính Thần số học; có thể bỏ trống"
+          },
+          "gioiTinh": {
+            "enum": [
+              "nam",
+              "nu"
+            ]
+          },
+          "lich": {
+            "enum": [
+              "duong",
+              "am"
+            ]
+          },
+          "ngay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31
+          },
+          "thang": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "nam": {
+            "type": "integer",
+            "minimum": 1900,
+            "maximum": 2100
+          },
+          "thangNhuan": {
+            "type": "boolean"
+          },
+          "gioPhut": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "description": "Giờ Việt Nam; null = chưa biết"
+          },
+          "noiSinh": {
+            "type": "object",
+            "required": [
+              "ten",
+              "lat",
+              "lon"
+            ],
+            "properties": {
+              "ten": {
+                "type": "string"
+              },
+              "lat": {
+                "type": "number"
+              },
+              "lon": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "Loi": {
+        "type": "object",
+        "required": [
+          "http",
+          "ma",
+          "thongDiep"
+        ],
+        "properties": {
+          "http": {
+            "type": "integer"
+          },
+          "ma": {
+            "enum": [
+              "YEU_CAU_SAI",
+              "PHIEN_BAN_KHONG_HO_TRO",
+              "NGAY_SINH_KHONG_HOP_LE",
+              "CHUA_DANG_NHAP",
+              "KHONG_DU_QUYEN",
+              "CHUA_CO_DONG_Y",
+              "MUC_DICH_BI_CAM",
+              "PHAM_VI_BI_CAM",
+              "CACH_XEM_KHONG_CO",
+              "TRUNG_YEU_CAU",
+              "KET_NOI_DANG_TAT",
+              "QUA_GIOI_HAN",
+              "LOI_MAY_CHU"
+            ]
+          },
+          "thongDiep": {
+            "type": "string"
+          },
+          "chiTiet": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "YeuCauAilaChat": {
+        "type": "object",
+        "required": [
+          "phienBan",
+          "nguon",
+          "maYeuCau",
+          "nguoiDung",
+          "thuVien",
+          "nguoiDuocXem",
+          "cachXem",
+          "dongY"
+        ],
+        "properties": {
+          "phienBan": {
+            "type": "string",
+            "example": "1.0.0"
+          },
+          "nguon": {
+            "const": "aila-chat"
+          },
+          "maYeuCau": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,64}$"
+          },
+          "nguoiDung": {
+            "type": "object",
+            "required": [
+              "idAila"
+            ],
+            "properties": {
+              "idAila": {
+                "type": "string"
+              }
+            }
+          },
+          "thuVien": {
+            "type": "object",
+            "required": [
+              "idThuMuc"
+            ],
+            "properties": {
+              "idThuMuc": {
+                "type": "string"
+              }
+            }
+          },
+          "nguoiDuocXem": {
+            "$ref": "#/components/schemas/NguoiDuocXem"
+          },
+          "cachXem": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 11,
+            "items": {
+              "enum": [
+                "tu-vi",
+                "tu-tru",
+                "than-so",
+                "chiem-tinh",
+                "kinh-dich",
+                "ngu-hanh",
+                "am-lich",
+                "bat-trach",
+                "ve-da",
+                "tarot",
+                "nhip-sinh-hoc"
+              ]
+            }
+          },
+          "anTenVaNgaySinh": {
+            "type": "boolean"
+          },
+          "kemHtml": {
+            "type": "boolean"
+          },
+          "dongY": {
+            "type": "object",
+            "required": [
+              "luuVaoThuVien"
+            ],
+            "properties": {
+              "luuVaoThuVien": {
+                "const": true
+              }
+            }
+          }
+        }
+      },
+      "KetQuaAilaChat": {
+        "type": "object",
+        "required": [
+          "phienBan",
+          "maYeuCau",
+          "trangThai",
+          "taoLuc",
+          "nhan",
+          "thuVien"
+        ],
+        "properties": {
+          "phienBan": {
+            "type": "string"
+          },
+          "maYeuCau": {
+            "type": "string"
+          },
+          "trangThai": {
+            "const": "xong"
+          },
+          "taoLuc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "nhan": {
+            "type": "string"
+          },
+          "thuVien": {
+            "type": "object",
+            "properties": {
+              "idThuMuc": {
+                "type": "string"
+              },
+              "muc": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "cachXem",
+                    "tieuDe",
+                    "maBaoCao",
+                    "chuong"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "cachXem": {
+                      "enum": [
+                        "tu-vi",
+                        "tu-tru",
+                        "than-so",
+                        "chiem-tinh",
+                        "kinh-dich",
+                        "ngu-hanh",
+                        "am-lich",
+                        "bat-trach",
+                        "ve-da",
+                        "tarot",
+                        "nhip-sinh-hoc"
+                      ]
+                    },
+                    "tieuDe": {
+                      "type": "string"
+                    },
+                    "maBaoCao": {
+                      "type": "string"
+                    },
+                    "tomTat": {
+                      "type": "string"
+                    },
+                    "soTrangUocTinh": {
+                      "type": "integer"
+                    },
+                    "chuong": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "tieuDe": {
+                            "type": "string"
+                          },
+                          "doan": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "html": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ghiChu": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "YeuCauInfoHr": {
+        "type": "object",
+        "required": [
+          "phienBan",
+          "nguon",
+          "maYeuCau",
+          "toChuc",
+          "nguoiYeuCau",
+          "hoSo",
+          "nguoiDuocXem",
+          "mucDich",
+          "phamVi",
+          "dongYNguoiDuocXem"
+        ],
+        "properties": {
+          "phienBan": {
+            "type": "string"
+          },
+          "nguon": {
+            "const": "infohr"
+          },
+          "maYeuCau": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,64}$"
+          },
+          "toChuc": {
+            "type": "object",
+            "required": [
+              "idToChuc"
+            ],
+            "properties": {
+              "idToChuc": {
+                "type": "string"
+              }
+            }
+          },
+          "nguoiYeuCau": {
+            "type": "object",
+            "required": [
+              "idAila",
+              "vaiTro"
+            ],
+            "properties": {
+              "idAila": {
+                "type": "string"
+              },
+              "vaiTro": {
+                "enum": [
+                  "chinh-nguoi-do",
+                  "quan-ly-truc-tiep",
+                  "nhan-su"
+                ]
+              }
+            }
+          },
+          "hoSo": {
+            "type": "object",
+            "required": [
+              "maHoSo"
+            ],
+            "properties": {
+              "maHoSo": {
+                "type": "string"
+              }
+            }
+          },
+          "nguoiDuocXem": {
+            "$ref": "#/components/schemas/NguoiDuocXem"
+          },
+          "mucDich": {
+            "enum": [
+              "phat-trien-ban-than",
+              "lam-viec-nhom",
+              "giao-tiep"
+            ],
+            "description": "Bị từ chối: tuyen-dung, sang-loc, xep-hang, cham-diem, thang-chuc, cho-nghi, dinh-luong"
+          },
+          "phamVi": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "con-nguoi",
+                "cong-viec"
+              ]
+            }
+          },
+          "dongYNguoiDuocXem": {
+            "type": "object",
+            "required": [
+              "co",
+              "luc",
+              "cach"
+            ],
+            "properties": {
+              "co": {
+                "const": true
+              },
+              "luc": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "cach": {
+                "enum": [
+                  "tu-bam-trong-infohr",
+                  "ky-giay"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "KetQuaInfoHr": {
+        "type": "object",
+        "required": [
+          "phienBan",
+          "maYeuCau",
+          "maHoSo",
+          "phamVi",
+          "khongChamDiem",
+          "khongDungDeQuyetDinh",
+          "muc",
+          "loaiBo",
+          "luuY"
+        ],
+        "properties": {
+          "phienBan": {
+            "type": "string"
+          },
+          "maYeuCau": {
+            "type": "string"
+          },
+          "maHoSo": {
+            "type": "string"
+          },
+          "trangThai": {
+            "const": "xong"
+          },
+          "taoLuc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "phamVi": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "con-nguoi",
+                "cong-viec"
+              ]
+            }
+          },
+          "khongChamDiem": {
+            "const": true
+          },
+          "khongDungDeQuyetDinh": {
+            "const": true
+          },
+          "muc": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "chuDe": {
+                  "enum": [
+                    "ban-than",
+                    "cong-viec",
+                    "ket-giao"
+                  ]
+                },
+                "tieuDe": {
+                  "type": "string"
+                },
+                "gioiThieu": {
+                  "type": "string"
+                },
+                "diemManh": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "deY": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "goiY": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "nguon": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "loaiBo": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "luuY": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "quyenNguoiDuocXem": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

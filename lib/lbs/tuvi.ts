@@ -1,3 +1,4 @@
+import { detailsFor } from "./chart-details";
 import { majorStar } from "./stars";
 import type { Chart, House } from "../types";
 import type { Result } from "./compute";
@@ -162,7 +163,7 @@ export function chapters(result: Result) {
   const period = [...chart.houses].sort(
     (a, b) => a.periodStart - b.periodStart,
   );
-  const monthStart = (chart.viewYear + 8) % 12;
+  const monthStart = detailsFor(result)!.them.thangMotChi;
   return [
     {
       title: "Mệnh thư",
@@ -269,7 +270,7 @@ export function chapters(result: Result) {
         "Tính tại máy, giờ sinh UTC+7. Lịch âm " +
           result.profile.calc_options.lunar_meridian +
           ".",
-        "Đại vận là một chặng mười năm. Tiểu hạn chỉ cung ứng với năm xem. Nguyệt hạn khởi tháng Giêng tại Thái Tuế.",
+        "Đại vận là một chặng mười năm. Tiểu hạn chỉ cung ứng với năm xem. Nguyệt hạn tính theo Đẩu Quân từ Thái Tuế, tháng và giờ sinh.",
         "Tam hợp gồm ba cung cách nhau bốn vị trí. Xung chiếu là cung đối diện. Các mô tả dùng để tự chiêm nghiệm.",
       ],
     },
@@ -277,11 +278,8 @@ export function chapters(result: Result) {
 }
 export function annotations(result: Result, moving: boolean, foot: boolean) {
   const chart = result.chart!;
-  const { houses, viewYear, lunar } = chart;
-  const stem = (lunar.year + 6) % 10;
-  const branch = (lunar.year + 8) % 12;
-  const triet = 8 - 2 * (stem % 5);
-  const tuan = (branch - stem + 22) % 12;
+  const { houses, viewYear } = chart;
+  const details = detailsFor(result)!.them;
   const yearly = houses.findIndex((h) => h.yearly);
   const direction = result.profile.birth.gender === "nam" ? 1 : -1;
   const period = houses.find((h) => h.activePeriod);
@@ -289,22 +287,15 @@ export function annotations(result: Result, moving: boolean, foot: boolean) {
   const destiny = houses.findIndex((h) => h.title === "Mệnh");
   const relativeTitle = (i: number, start: number) =>
     houses[(destiny + i - start + 12) % 12].title;
-  const annualStars = moving ? changes(result, (viewYear + 6) % 10) : [];
-  const decade =
-    moving && period
-      ? changes(result, stems.indexOf(period.stemBranch.split(" ")[0]))
-      : [];
   return houses.map((h, i) => {
+    const slot = details.cung[i];
     const lines: string[] = [];
-    if (i === triet || i === triet + 1) lines.push("Triệt");
-    if (i === tuan || i === tuan + 1) lines.push("Tuần");
-    for (const star of annualStars)
-      if (star.target === h) lines.push("L. " + star.mark);
-    for (const star of decade)
-      if (star.target === h) lines.push("ĐV. " + star.mark);
+    if (slot.triet) lines.push("Triệt");
+    if (slot.tuan) lines.push("Tuần");
+    if (moving) lines.push(...slot.luu, ...slot.dv);
     if (foot) {
       const year = viewYear + (((i - yearly) * direction + 12) % 12);
-      const month = ((i - ((viewYear + 8) % 12) + 12) % 12) + 1;
+      const month = slot.thang;
       lines.push("Năm " + year + " · th." + month);
       if (periodStart >= 0) lines.push("ĐV. " + relativeTitle(i, periodStart));
       lines.push("LN. " + relativeTitle(i, (viewYear + 8) % 12));

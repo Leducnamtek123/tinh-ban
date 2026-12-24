@@ -9,22 +9,22 @@ const steps = [
     "Quay lại hành trình 3D và chọn Nhập nhanh để lập hồ sơ.",
   ],
   [
-    ".lbs-dock a:nth-child(2)",
+    ".lbs-dock a:nth-child(3)",
     "Lá số",
     "Nhập thông tin sinh, kiểm tra hai ngày âm dương rồi chọn cách xem.",
   ],
   [
-    ".lbs-dock button:nth-child(3)",
+    ".lbs-dock button:nth-child(4)",
     "Trợ lý",
     "Hỏi về cung sao hoặc dán một câu có thông tin sinh.",
   ],
   [
-    ".lbs-dock button:nth-child(4)",
+    ".lbs-dock button:nth-child(5)",
     "Menu",
     "Mở danh sách " + total + " cách xem, Tự soi và So sánh.",
   ],
   [
-    ".lbs-dock a:nth-child(5)",
+    ".lbs-dock a:nth-child(6)",
     "Tài khoản",
     "Mở kho trên máy, ghi chú và quản lý tài liệu tham khảo.",
   ],
@@ -34,7 +34,7 @@ const steps = [
     "Gõ từ khóa để tìm trang và phương pháp.",
   ],
   [
-    ".lbs-top button:nth-child(2)",
+    ".lbs-top button:nth-child(3)",
     "Trạng thái",
     "Kiểm tra mạng và bản ngoại tuyến trước khi rời mạng.",
   ],

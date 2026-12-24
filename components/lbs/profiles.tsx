@@ -1,5 +1,6 @@
 "use client";
 import { useConfirmation } from "./confirmation";
+import { RelatedTimeline } from "./related";
 import { Checkbox } from "../ui/checkbox";
 import { FieldError } from "../ui/field-error";
 import { Button } from "../ui/button";
@@ -63,10 +64,12 @@ export function Profiles({
   update,
   load,
   compare,
+  edit,
 }: {
   vault: Vault;
   update: (v: Vault) => boolean;
   load: (p: Profile) => void;
+  edit: (p: Profile) => void;
   compare: (p: Profile[]) => void;
 }) {
   const { ask, allowed, dialog } = useConfirmation();
@@ -175,6 +178,9 @@ export function Profiles({
             </label>
             <div className="lbs-row">
               <button onClick={() => load(p)}>Mở hồ sơ</button>
+              <Button variant="outline" onClick={() => edit(p)}>
+                Sửa
+              </Button>
               <details>
                 <summary>Thêm</summary>
                 <div>
@@ -325,6 +331,13 @@ export function Compare({
           </article>
         ))}
       </div>
+      {results.length > 1 && (
+        <RelatedTimeline
+          key={results.map((r) => r.profile.id).join(":")}
+          results={results}
+          hidden={hidden}
+        />
+      )}
       <button onClick={() => window.print()}>In so sánh / PDF</button>
     </section>
   );

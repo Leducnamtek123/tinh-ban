@@ -1,23 +1,33 @@
 "use client";
 import { FormSelect } from "../ui/form-select";
 import { SelectItem } from "../ui/select";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { elements, dignity } from "@/lib/lbs/stars";
 import { Board } from "../board";
 import { Options } from "./birth";
-import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
+import { Book } from "./book";
 import { downloadBoard } from "@/lib/lbs/png";
 import {
   annotations,
   annual,
-  chapters,
   schoolReading,
   annualTopics,
   annualReading,
   topicText,
 } from "@/lib/lbs/tuvi";
 import { topics, schools, branches, stems } from "@/lib/lbs/systems";
-import { overview, palaceReading } from "@/lib/lbs/interpretation";
+import { Topics } from "./topics";
+import { preferences } from "@/lib/lbs/preferences";
+import { TermDialog } from "./dictionary";
+import { detailsFor } from "@/lib/lbs/chart-details";
+import { docDaiVan, hoaGiai } from "@/lib/lbs/dictionary/dai-van-hoa-giai";
+import { yearElement } from "@/lib/lbs/readings";
+import {
+  overview,
+  palaceReading,
+  chartLords,
+  originPalace,
+} from "@/lib/lbs/interpretation";
 import { excluded } from "@/lib/lbs/ai-bridge";
 import type { Result } from "@/lib/lbs/compute";
 import type { Profile } from "@/lib/lbs/systems";
@@ -30,139 +40,6 @@ export function Lines({ lines }: { lines: string[] }) {
         <p key={i}>{line}</p>
       ))}
     </>
-  );
-}
-function Book({
-  result,
-  hidden,
-  close,
-}: {
-  result: Result;
-  hidden: boolean;
-  close: () => void;
-}) {
-  const pages = chapters(result);
-  const [index, turn] = useState(0);
-  const start = useRef(0);
-  const viewport = useRef<HTMLDivElement>(null);
-  function move(step: number) {
-    turn((n) => Math.min(pages.length - 1, Math.max(0, n + step)));
-  }
-  useEffect(() => {
-    function keys(e: KeyboardEvent) {
-      if (
-        e.target instanceof Element &&
-        e.target.closest(
-          '[role="combobox"],[role="listbox"],[role="alertdialog"]',
-        )
-      )
-        return;
-      if (e.key === "ArrowRight") move(1);
-      if (e.key === "ArrowLeft") move(-1);
-    }
-    window.addEventListener("keydown", keys);
-    return () => window.removeEventListener("keydown", keys);
-  });
-  useEffect(() => {
-    viewport.current?.scrollTo(0, 0);
-  }, [index]);
-  return (
-    <Dialog
-      open
-      onOpenChange={(v) => {
-        if (!v) close();
-      }}
-    >
-      <DialogContent
-        className="lbs-popup lbs-book"
-        aria-describedby={undefined}
-      >
-        <DialogTitle>Mệnh thư</DialogTitle>
-        <div
-          ref={viewport}
-          className="lbs-pages"
-          onTouchStart={(e) => (start.current = e.touches[0].clientX)}
-          onTouchEnd={(e) => {
-            const diff = start.current - e.changedTouches[0].clientX;
-            if (Math.abs(diff) > 60) move(Math.sign(diff));
-          }}
-        >
-          {pages.map((page, i) => (
-            <article key={i} data-open={i === index}>
-              {i === 0 && (
-                <svg
-                  aria-hidden="true"
-                  viewBox="-100 -100 200 200"
-                  width="155"
-                  fill="none"
-                  stroke="currentColor"
-                >
-                  <circle r="93" />
-                  <circle r="85" />
-                  {branches.map((b, j) => (
-                    <g key={b} transform={"rotate(" + j * 30 + ")"}>
-                      <path d="M0 -85 L0 -79 M0 -51 Q39 -22 0 0 Q-39 -22 0 -51Z" />
-                      <text
-                        y="-61"
-                        fontSize="11"
-                        stroke="none"
-                        fill="currentColor"
-                        textAnchor="middle"
-                      >
-                        {b}
-                      </text>
-                    </g>
-                  ))}
-                </svg>
-              )}
-              <h2>{page.title}</h2>
-              {i === 0 && !hidden && <h3>{result.profile.birth.name}</h3>}
-              {i === 1 && (
-                <div className="board-scroll">
-                  <Board
-                    chart={result.chart!}
-                    hidden={hidden}
-                    onSelect={(name) => {
-                      const n = pages.findIndex((p) => p.title === name);
-                      if (n >= 0) turn(n);
-                    }}
-                  />
-                </div>
-              )}
-              <Lines lines={page.lines} />
-            </article>
-          ))}
-        </div>
-        <div className="lbs-row">
-          <button
-            aria-label="Trang trước"
-            disabled={!index}
-            onClick={() => move(-1)}
-          >
-            ‹
-          </button>
-          <FormSelect
-            aria-label="Mục lục"
-            value={index}
-            onValueChange={(value) => turn(Number(value))}
-          >
-            {pages.map((p, i) => (
-              <SelectItem value={String(i)} key={i}>
-                {i + 1}. {p.title}
-              </SelectItem>
-            ))}
-          </FormSelect>
-          <button
-            aria-label="Trang sau"
-            disabled={index === pages.length - 1}
-            onClick={() => move(1)}
-          >
-            ›
-          </button>
-          <button onClick={() => window.print()}>In cả cuốn</button>
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }
 export function TuVi({
@@ -179,10 +56,16 @@ export function TuVi({
   const [selected, pick] = useState("Mệnh");
   const house = chart.houses.find((h) => h.title === selected)!;
   const [general, readGeneral] = useState(false);
-  const [book, showBook] = useState(false);
-  const [tab, select] = useState(0);
+  const [book, showBook] = useState(() => preferences().first === "menh-thu");
+  const [tab, select] = useState(() =>
+    preferences().first === "dai-van" ? 3 : 0,
+  );
   const [topic, choose] = useState(0);
   const [annualTopic, chooseAnnual] = useState(0);
+  const [term, lookup] = useState("");
+  const [group, byGroup] = useState(false);
+  const { lord, bodyLord } = chartLords(chart);
+  const info = detailsFor(result);
   const [moving, toggle] = useState(false);
   const [simple, simplify] = useState(false);
   const [wide, expand] = useState(false);
@@ -288,6 +171,9 @@ export function TuVi({
               e.currentTarget.closest("details")?.removeAttribute("open")
             }
           >
+            <button aria-pressed={group} onClick={() => byGroup(!group)}>
+              {group ? "Màu theo ngũ hành" : "Màu theo nhóm sao"}
+            </button>
             <button aria-pressed={moving} onClick={() => toggle(!moving)}>
               Sao lưu · L
             </button>
@@ -325,6 +211,31 @@ export function TuVi({
           <div className="board-scroll" data-simple={simple} data-foot={foot}>
             <Board
               chart={chart}
+              lookup={lookup}
+              byGroup={group}
+              facts={
+                hidden
+                  ? []
+                  : [
+                      ["Tuổi âm", String(chart.age)],
+                      [
+                        "Âm dương",
+                        (chart.lunar.year % 2 === 0) ===
+                        (profile.birth.gender === "nam")
+                          ? "Thuận lý"
+                          : "Nghịch lý",
+                      ],
+                      ["Bản mệnh", yearElement(chart.lunar.year)],
+                      ["Tháng · Ngày", chart.monthName + " · " + chart.dayName],
+                      ["Mệnh · Thân chủ", lord + " · " + bodyLord],
+                      ["Lai nhân", originPalace(chart)?.title ?? "Chưa tính"],
+                      [
+                        "Tiểu hạn",
+                        chart.houses.find((h) => h.yearly)?.title ??
+                          "Chưa tính",
+                      ],
+                    ]
+              }
               annotations={annotations(result, moving, foot)}
               selected={selected}
               hidden={hidden}
@@ -335,6 +246,18 @@ export function TuVi({
               }}
             />
           </div>
+          {term && (
+            <TermDialog
+              result={result}
+              term={term}
+              close={() => lookup("")}
+              read={(v) => {
+                readGeneral(false);
+                pick(v);
+                select(1);
+              }}
+            />
+          )}
           <details>
             <summary>Chú giải thiên bàn</summary>
             <p>
@@ -351,7 +274,8 @@ export function TuVi({
             </p>
             ĐV là đại vận, LN là lưu niên, TH là tiểu hạn. Đường liền nối tam
             hợp, đường đứt nối cung xung chiếu. L. là Tứ Hóa năm xem, ĐV. là Tứ
-            Hóa đại vận. Chạm cung để đọc.
+            Hóa đại vận. Chạm tên sao hoặc cung để tra nghĩa. Chạm nền ô để đọc
+            cung. Tháng hạn tính theo Đẩu Quân.
           </details>
         </>
       )}
@@ -398,6 +322,45 @@ export function TuVi({
       )}
       {tab === 3 && (
         <>
+          <details open>
+            <summary>Đại vận · {chart.houses.length} chặng</summary>
+            {docDaiVan(chart, info).map((p) => (
+              <details key={p.chi} open={p.dangDi}>
+                <summary>
+                  {p.tuoi.join("–")} tuổi · {p.cung} · {p.nam?.join("–")}{" "}
+                  {p.dangDi && " · Đang đi"}
+                </summary>
+                <p>{p.loi}</p>
+                {!p.khongLuan && (
+                  <>
+                    <p>
+                      {p.chinh.join(", ") || "Vô chính diệu"} · Chiếu từ{" "}
+                      {p.chieu} · Hội {p.hoi.join(", ")}
+                    </p>
+                    <p>{p.hoa.map((x) => x.hoa + " · " + x.sao).join(", ")}</p>
+                  </>
+                )}
+              </details>
+            ))}
+          </details>
+          <details>
+            <summary>Hóa giải</summary>
+            {hoaGiai(chart, info).map((p, i) => (
+              <section key={i}>
+                <h3>
+                  {p.cung} ·{" "}
+                  {p.lop === "nam"
+                    ? "Năm xem"
+                    : p.lop === "goc"
+                      ? "Lá số gốc"
+                      : "Đại vận"}
+                </h3>
+                <p>{p.ly}</p>
+                <Lines lines={p.viec} />
+              </section>
+            ))}
+          </details>
+          <h2>Tiểu vận</h2>
           {!first && (
             <p>Năm này nằm ngoài đại vận đã tính. Hiển thị từ năm xem.</p>
           )}
@@ -420,25 +383,29 @@ export function TuVi({
       )}
       {tab === 4 && (
         <>
-          <label>
-            Chuyên đề năm {chart.viewYear}
-            <FormSelect
-              aria-label="Chuyên đề"
-              value={annualTopic}
-              onValueChange={(value) => chooseAnnual(+value)}
-            >
-              {annualTopics.map(([title], i) => (
-                <SelectItem key={title} value={String(i)}>
-                  {title}
-                </SelectItem>
-              ))}
-            </FormSelect>
-          </label>
-          <Lines lines={annualReading(result, annualTopic)} />
-          <h3>Luận theo chủ đề</h3>
-          <TopicChooser value={topic} choose={choose} />
-          <Lines lines={topicText(chart, topic)} />
-          <p>{annual(result, chart.viewYear)}</p>
+          <Topics result={result} />
+          <details>
+            <summary>Đối chiếu theo năm xem</summary>
+            <label>
+              Chuyên đề năm {chart.viewYear}
+              <FormSelect
+                aria-label="Chuyên đề"
+                value={annualTopic}
+                onValueChange={(value) => chooseAnnual(+value)}
+              >
+                {annualTopics.map(([title], i) => (
+                  <SelectItem key={title} value={String(i)}>
+                    {title}
+                  </SelectItem>
+                ))}
+              </FormSelect>
+            </label>
+            <Lines lines={annualReading(result, annualTopic)} />
+            <h3>Luận theo chủ đề</h3>
+            <TopicChooser value={topic} choose={choose} />
+            <Lines lines={topicText(chart, topic)} />
+            <p>{annual(result, chart.viewYear)}</p>
+          </details>
         </>
       )}
       <details>

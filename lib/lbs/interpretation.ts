@@ -73,29 +73,7 @@ export function overview(chart: Chart) {
     "Cục khắc mệnh",
     "Cục sinh mệnh",
   ][(to - from + 5) % 5];
-  const year = branches.indexOf(chart.yearName.split(" ")[1]);
-  const lord = [
-    "Tham Lang",
-    "Cự Môn",
-    "Lộc Tồn",
-    "Văn Khúc",
-    "Liêm Trinh",
-    "Vũ Khúc",
-    "Phá Quân",
-    "Vũ Khúc",
-    "Liêm Trinh",
-    "Văn Khúc",
-    "Lộc Tồn",
-    "Cự Môn",
-  ][year];
-  const bodyLord = [
-    "Hỏa Tinh",
-    "Thiên Tướng",
-    "Thiên Lương",
-    "Thiên Đồng",
-    "Văn Xương",
-    "Thiên Cơ",
-  ][year % 6];
+  const { year, lord, bodyLord } = chartLords(chart);
   return [
     "Nạp âm " + element + " · " + chart.cuc + ". " + relation + ".",
     "Theo chi năm sinh " +
@@ -152,4 +130,30 @@ export function relationText(charts: Chart[], topic: number) {
     ", hãy đối chiếu từ trải nghiệm thực tế. " +
     prompts[topic]
   );
+}
+export function chartLords(chart: Chart) {
+  const year = branches.indexOf(chart.yearName.split(" ")[1]);
+  const lord = [
+    "Tham Lang",
+    "Cự Môn",
+    "Lộc Tồn",
+    "Văn Khúc",
+    "Liêm Trinh",
+    "Vũ Khúc",
+    "Phá Quân",
+    "Vũ Khúc",
+    "Liêm Trinh",
+    "Văn Khúc",
+    "Lộc Tồn",
+    "Cự Môn",
+  ][year];
+  const bodyLord = [
+    "Hỏa Tinh",
+    "Thiên Tướng",
+    "Thiên Lương",
+    "Thiên Đồng",
+    "Văn Xương",
+    "Thiên Cơ",
+  ][year % 6];
+  return { year, lord, bodyLord };
 }

@@ -23,11 +23,17 @@ export function Board({
   selected,
   onSelect,
   annotations,
+  lookup,
+  facts,
+  byGroup,
 }: {
   chart: Chart;
   small?: boolean;
   hidden?: boolean;
   selected?: string;
+  lookup?: (term: string) => void;
+  facts?: string[][];
+  byGroup?: boolean;
   annotations?: string[][];
   onSelect?: (name: string) => void;
 }) {
@@ -41,9 +47,9 @@ export function Board({
         const [row, col] = position[i];
         const bits = !small ? (
           <>
-            <HouseInscription h={h} />
+            <HouseInscription h={h} detailed={!!lookup} byGroup={byGroup} />
             {annotations?.[i]?.map((text) => (
-              <span className="lbs-mark" key={text}>
+              <span className="lbs-mark" data-term={text} key={text}>
                 {text}
               </span>
             ))}
@@ -77,7 +83,15 @@ export function Board({
                     : undefined
             }
             aria-pressed={selected === h.title}
-            onClick={() => onSelect(h.title)}
+            onClick={(event) => {
+              const term =
+                event.target instanceof HTMLElement
+                  ? event.target.closest<HTMLElement>("[data-term]")?.dataset
+                      .term
+                  : null;
+              if (lookup && term) lookup(term);
+              else onSelect(h.title);
+            }}
           >
             {bits}
           </button>
@@ -129,6 +143,7 @@ export function Board({
               ["Ngũ hành cục", chart.cuc],
               ["Mệnh tại", chart.destinyBranch],
               ["Thân cư", chart.bodyHouse],
+              ...(facts ?? []),
               ["Năm xem", String(chart.viewYear)],
             ].map(([k, v]) => (
               <div key={k}>

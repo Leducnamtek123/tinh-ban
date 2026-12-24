@@ -2,6 +2,12 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 
 const build = (await readFile(".next/BUILD_ID", "utf8")).trim();
 const pages = [
+  "/ngay-tot",
+  "/tu-dien",
+  "/lap-la-so",
+  "/ca-nhan-hoa",
+  "/chuyen-de",
+  "/cong-dong",
   "/ho-so",
   "/ca-nhan",
   "/tai-khoan",

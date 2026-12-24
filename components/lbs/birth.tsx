@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { hours, formatDate } from "@/lib/types";
 import { calculate, type Result } from "@/lib/lbs/compute";
+import { preferences } from "@/lib/lbs/preferences";
 import { extractBirth } from "@/lib/lbs/nhap-sinh";
 import { QuickInput, useExpandedField } from "./bay-cach-nhap";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
@@ -60,11 +61,10 @@ export function Birth360({
     String(b?.viewYear || new Date().getFullYear()),
   );
   const [settings, configure] = useState<Profile["calc_options"]>(
-    previous?.calc_options || {
-      lunar_meridian: "utc7",
-      tuvi_school: "nam_phai",
-    },
+    () => previous?.calc_options ?? preferences().calc,
   );
+  const [copy, duplicate] = useState(false);
+  const original = copy ? undefined : previous;
   const [note, report] = useState("");
   const [pending, wait] = useState(false);
   const [review, check] = useState<Result>();
@@ -133,7 +133,7 @@ export function Birth360({
     wait(true);
     try {
       const profile: Profile = {
-        id: previous?.id || crypto.randomUUID(),
+        id: original?.id || crypto.randomUUID(),
         birth: {
           name: validated.name,
           calendar,
@@ -152,8 +152,8 @@ export function Birth360({
         time: mode === "exact" ? validated.hour : "",
         place: validated.place,
         calc_options: settings,
-        note: previous?.note || "",
-        favorite: previous?.favorite || false,
+        note: original?.note || "",
+        favorite: original?.favorite || false,
       };
       check(await calculate(profile));
     } catch (e) {
@@ -177,7 +177,7 @@ export function Birth360({
   return (
     <section className="lbs-card lbs-birth">
       <header>
-        <h2>Thông tin sinh</h2>
+        <h2>{original ? "Sửa thông tin sinh" : "Thông tin sinh"}</h2>
         <QuickInput
           label="Nhập nhanh thông tin sinh"
           purpose="birth"
@@ -185,6 +185,18 @@ export function Birth360({
           onText={fill}
         />
       </header>
+      {original && (
+        <div className="lbs-row">
+          Đang sửa {original.birth.name || "hồ sơ"}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => duplicate(true)}
+          >
+            Lập thành người mới
+          </Button>
+        </div>
+      )}
       {expanded.dialog}
       <form
         noValidate

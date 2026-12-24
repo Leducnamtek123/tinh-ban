@@ -1,4 +1,5 @@
 "use client";
+import { ReadingBook } from "./book";
 import { FormSelect } from "../ui/form-select";
 import { SelectItem } from "../ui/select";
 import { ScanFace, Hand, Fingerprint, Signature } from "lucide-react";
@@ -173,6 +174,22 @@ export function Traits({
       <button className="primary" onClick={() => save(data)}>
         Lưu lựa chọn bằng chữ
       </button>
+      <ReadingBook
+        title={traits[index]}
+        lines={slots[index].map((key) => {
+          const selected = choices[index].indexOf(data[key]);
+          return (
+            key +
+            " · " +
+            (selected < 0
+              ? "Chưa chọn"
+              : data[key] +
+                ". Sách tướng xưa cho rằng đặc điểm này gợi " +
+                meanings[index][selected] +
+                ".")
+          );
+        })}
+      />
       <Dialog
         open={!!active}
         onOpenChange={(v) => {
