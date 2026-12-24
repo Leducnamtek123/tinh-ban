@@ -376,7 +376,10 @@
   .lbs-book .book-export > div {
     color: #173831;
   }
-  .lbs-book .book-export > div > button {
+  .lbs-book .book-export .form-select {
+    color: #173831;
+  }
+  .lbs-book .book-export > div > button:not(.form-select) {
     background: #173831;
     color: #fff9e8;
   }
