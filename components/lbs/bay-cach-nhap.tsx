@@ -10,7 +10,7 @@ import {
   Keyboard,
   SwitchCamera,
 } from "lucide-react";
-import { Dialog, DialogContent, DialogTitle } from "../ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../ui/dialog";
 import { useConfirmation } from "./confirmation";
 import { Button } from "../ui/button";
 import { FormSelect } from "../ui/form-select";
@@ -59,16 +59,17 @@ export function QuickInput({
   const [open, show] = useState(false);
   return (
     <Dialog open={open} onOpenChange={show}>
-      <Button
-        variant="secondary"
-        type="button"
-        className="quick-entry"
-        disabled={disabled}
-        onClick={() => show(true)}
-      >
-        <Plus size={16} />
-        {label}
-      </Button>
+      <DialogTrigger asChild>
+        <Button
+          variant="secondary"
+          type="button"
+          className="quick-entry"
+          disabled={disabled}
+        >
+          <Plus size={16} />
+          {label}
+        </Button>
+      </DialogTrigger>
       {open && (
         <Editor
           {...{ label, onText, purpose, codes, onPhoto, initial }}
@@ -78,18 +79,33 @@ export function QuickInput({
     </Dialog>
   );
 }
-function Editor({ label, ...props }: Props & { close: () => void }) {
+function Editor({
+  label,
+  opener,
+  ...props
+}: Props & { close: () => void; opener?: HTMLElement }) {
   return (
-    <DialogContent className="lbs-popup" aria-describedby={undefined}>
+    <DialogContent
+      className="lbs-popup"
+      aria-describedby={undefined}
+      onCloseAutoFocus={(event) => {
+        if (opener?.isConnected) {
+          event.preventDefault();
+          opener.focus({ preventScroll: true });
+        }
+      }}
+    >
       <DialogTitle>{label}</DialogTitle>
       <Composer {...props} />
     </DialogContent>
   );
 }
 export function useExpandedField() {
-  const [editing, set] = useState<Props>();
+  const [editing, set] = useState<Props & { opener?: HTMLElement }>();
   function open(props: Props) {
-    if (window.matchMedia("(max-width: 820px)").matches) set(props);
+    if (!window.matchMedia("(max-width: 820px)").matches) return;
+    const active = document.activeElement;
+    set({ ...props, opener: active instanceof HTMLElement ? active : undefined });
   }
   const dialog = (
     <Dialog

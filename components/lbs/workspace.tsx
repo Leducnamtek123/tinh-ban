@@ -484,6 +484,7 @@ function Workspace() {
   const profiles = (
     <Profiles
       vault={vault}
+      choosing={path === "/so-sanh"}
       hidden={hidden}
       update={update}
       load={(p) => void load(p)}
@@ -545,7 +546,6 @@ function Workspace() {
     <DockContext.Provider value={{ slot, open }}>
       <div
         className="lbs"
-        data-scrolling={collapsed}
         data-disabled={prefs.dock === "an"}
         data-font={prefs.font}
         data-dock={prefs.dock === "tu-an" && collapsed ? "an" : prefs.dock}
@@ -589,9 +589,9 @@ function Workspace() {
               <Info />
             </button>
             {path === "/ca-nhan-hoa" ? (
-              <Link href="/tai-khoan" aria-label="Mở tài khoản">
-                <User />
-              </Link>
+              <button aria-label="Mở menu" onClick={() => open("Menu")}>
+                <Menu />
+              </button>
             ) : (
               <Link href="/ca-nhan-hoa" aria-label="Cài đặt">
                 <Settings />
@@ -677,7 +677,15 @@ function Workspace() {
                   {result ? (
                     <Topics result={result} />
                   ) : (
-                    <Link href="/lap-la-so">Lập lá số để xem chuyên đề</Link>
+                    <div className="lbs-empty">
+                      <p>Chọn một lá số để xem các chuyên đề theo năm.</p>
+                      <Link
+                        href={vault.profiles.length ? "/ca-nhan" : "/lap-la-so"}
+                      >
+                        {vault.profiles.length ? "Chọn hồ sơ" : "Lập lá số"}
+                        <ChevronRight size={16} />
+                      </Link>
+                    </div>
                   )}
                 </section>
               )}
@@ -700,7 +708,9 @@ function Workspace() {
                       <button
                         className="lbs-example"
                         onClick={() =>
-                          navigateTo(chartLink("/ho-so", system[0], true, hidden))
+                          navigateTo(
+                            chartLink("/ho-so", system[0], true, hidden),
+                          )
                         }
                       >
                         Xem thử bằng dữ liệu mẫu <ArrowUpRight size={17} />
@@ -972,64 +982,85 @@ function Workspace() {
                   items={accountPages.map((href, i) => ({
                     name: ["Tài khoản", "Hồ sơ", "Cá nhân hóa", "Kiến thức"][i],
                     icon: [User, UserRound, Settings, LibraryBig][i],
-                    select: () => router.push(href),
+                    select: () => {
+                      if (path === href) window.scrollTo(0, 0);
+                      else router.push(href);
+                    },
                   }))}
                 />
               )}
               {path === "/kien-thuc" && (
-                <Library docs={docs} update={changeDocs} admin={admin} />
+                <Library
+                  docs={docs}
+                  update={changeDocs}
+                  admin={admin}
+                  shared={query.get("chung") === "1"}
+                  onChangeLibrary={(shared) =>
+                    navigateTo(
+                      shared ? "/kien-thuc?chung=1" : "/kien-thuc",
+                      true,
+                    )
+                  }
+                />
               )}
               {path === "/tai-khoan" && (
-                <section className="lbs-card lbs-list">
-                  <h1>Tài khoản demo</h1>
-                  <label>
-                    Vai trò
-                    <FormSelect
-                      aria-label="Vai trò"
-                      value={admin ? "admin" : "user"}
-                      onValueChange={(value) => {
-                        administrator = value === "admin";
-                        role(administrator);
-                      }}
-                    >
-                      <SelectItem value="user">Thành viên</SelectItem>
-                      <SelectItem value="admin">Quản trị</SelectItem>
-                    </FormSelect>
-                  </label>
-                  <Link href="/ca-nhan-hoa">
-                    <Settings />
-                    Cá nhân hóa {prefs.display && "· " + prefs.display}
-                    <ChevronRight />
-                  </Link>
-                  <LockSettings />
-                  <Link href="/ca-nhan">
-                    <UserRound size={18} />
-                    Hồ sơ của tôi
-                    <ChevronRight size={16} />
-                  </Link>
-                  <Link href="/kien-thuc">
-                    <LibraryBig size={18} />
-                    Thư viện kiến thức
-                    <ChevronRight size={16} />
-                  </Link>
-                  {admin && (
-                    <Link href="/quan-tri">
-                      <Settings2 size={18} />
-                      Quản trị
-                      <ChevronRight size={16} />
-                    </Link>
-                  )}
-                  <Link href="/ho-so?moi=1&huong-dan=1">
-                    <Compass size={18} />
-                    Xem lại hướng dẫn Tinh Bàn 360
-                    <ChevronRight size={16} />
-                  </Link>
-                  <Link href="/huong-dan">
-                    <BookMarked size={18} />
-                    Cách đọc lá số
-                    <ChevronRight size={16} />
-                  </Link>
+                <section className="lbs-card lbs-account">
+                  <h1>Tài khoản</h1>
+                  <div className="lbs-split">
+                    <div className="account-session">
+                      <label>
+                        Vai trò trong phiên demo
+                        <FormSelect
+                          aria-label="Vai trò"
+                          value={admin ? "admin" : "user"}
+                          onValueChange={(value) => {
+                            administrator = value === "admin";
+                            role(administrator);
+                          }}
+                        >
+                          <SelectItem value="user">Thành viên</SelectItem>
+                          <SelectItem value="admin">Quản trị</SelectItem>
+                        </FormSelect>
+                      </label>
+                      <LockSettings />
+                    </div>
+                    <nav className="lbs-list" aria-label="Mục tài khoản">
+                      <Link href="/ca-nhan-hoa">
+                        <Settings size={18} />
+                        Cá nhân hóa {prefs.display && "· " + prefs.display}
+                        <ChevronRight size={16} />
+                      </Link>
+                      <Link href="/ca-nhan">
+                        <UserRound size={18} />
+                        Hồ sơ của tôi
+                        <ChevronRight size={16} />
+                      </Link>
+                      <Link href="/kien-thuc">
+                        <LibraryBig size={18} />
+                        Thư viện kiến thức
+                        <ChevronRight size={16} />
+                      </Link>
+                      {admin && (
+                        <Link href="/quan-tri">
+                          <Settings2 size={18} />
+                          Quản trị
+                          <ChevronRight size={16} />
+                        </Link>
+                      )}
+                      <Link href="/ho-so?moi=1&huong-dan=1">
+                        <Compass size={18} />
+                        Xem lại hướng dẫn Tinh Bàn 360
+                        <ChevronRight size={16} />
+                      </Link>
+                      <Link href="/huong-dan">
+                        <BookMarked size={18} />
+                        Cách đọc lá số
+                        <ChevronRight size={16} />
+                      </Link>
+                    </nav>
+                  </div>
                   <button
+                    className="account-exit"
                     onClick={() => {
                       current = undefined;
                       comparison = [];

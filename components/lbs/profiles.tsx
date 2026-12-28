@@ -60,6 +60,7 @@ export function ConsentSettings() {
   );
 }
 export function Profiles({
+  choosing,
   hidden,
   vault,
   update,
@@ -68,6 +69,7 @@ export function Profiles({
   edit,
 }: {
   vault: Vault;
+  choosing: boolean;
   hidden: boolean;
   update: (v: Vault) => boolean;
   load: (p: Profile) => void;
@@ -148,13 +150,15 @@ export function Profiles({
   return (
     <section className="lbs-card lbs-profiles">
       {dialog}
-      <h2>Hồ sơ của tôi</h2>
+      <h2>{choosing ? "So sánh lá số" : "Hồ sơ của tôi"}</h2>
       {profiles.length ? (
-        <p>Chạm ô vuông cạnh tên để chọn, tối đa 3 người.</p>
+        <p>Chạm ô vuông cạnh tên để so sánh tối đa 3 người.</p>
       ) : (
         <div className="lbs-empty">
           <p>
-            Chọn “Lưu hồ sơ” khi xem lá số để mở lại hoặc so sánh trên máy này.
+            {choosing
+              ? "Bạn chưa có hồ sơ để so sánh. Lập lá số rồi chọn “Lưu hồ sơ”."
+              : "Chọn “Lưu hồ sơ” khi xem lá số để mở lại hoặc so sánh trên máy này."}
           </p>
           <Link href="/lap-la-so">Lập lá số</Link>
         </div>

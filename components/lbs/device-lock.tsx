@@ -187,11 +187,10 @@ export function useDeviceLock() {
 export function LockSettings() {
   const { enabled, lock, toggle, busy, error } = useDeviceLock();
   return (
-    <div>
+    <div className="account-lock">
       <h3>Khóa trang bằng passkey</h3>
       <p>
-        Khóa màn hình 360 khi bạn ẩn thẻ hoặc tải lại trang. Hồ sơ vẫn lưu dưới
-        dạng JSON trên trình duyệt này.
+        Khóa khi ẩn thẻ hoặc tải lại. Hồ sơ vẫn lưu dưới dạng JSON trên trình duyệt.
       </p>
       <div className="lbs-row">
         {enabled && (

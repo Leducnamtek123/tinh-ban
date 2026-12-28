@@ -689,7 +689,7 @@ export function Admin({ profiles, docs }: { profiles: number; docs: number }) {
           <p>
             {profiles} hồ sơ · {docs} tài liệu trên máy
           </p>
-          <Link href="/kien-thuc">Quản lý thư viện chung</Link>
+          <Link href="/kien-thuc?chung=1">Quản lý thư viện chung</Link>
         </>
       )}
       {tab === "bao-mat" && (

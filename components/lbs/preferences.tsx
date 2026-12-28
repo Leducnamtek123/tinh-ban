@@ -44,6 +44,7 @@ export function Personalization({
     <section className="lbs-card">
       <h1>Cá nhân hóa</h1>
       <form
+        className="lbs-preferences"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -92,10 +93,12 @@ export function Personalization({
           />
           Ẩn tên và ngày sinh khi mở
         </label>
-        <Button className="primary" type="submit">
-          Lưu tùy chọn
-        </Button>
-        {saved && <p role="status">Đã lưu trên máy này.</p>}
+        <div className="lbs-row lbs-actions">
+          {saved && <p role="status">Đã lưu trên máy này.</p>}
+          <Button className="primary" type="submit">
+            Lưu tùy chọn
+          </Button>
+        </div>
         <FieldError id="settings-error" message={error} />
       </form>
     </section>

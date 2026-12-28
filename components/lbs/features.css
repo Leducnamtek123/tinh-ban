@@ -469,16 +469,30 @@
     flex: 1;
     max-width: none;
     text-wrap: balance;
+    padding-inline-start: 24px;
   }
   .lbs-top > div {
     flex: 0 0 auto;
   }
-  .lbs-top {
-    transition: transform 0.18s ease;
+  .lbs-content > .lbs-card > h1,
+  .lbs-content:not(:has(.lbs-entry)) > .lbs-profiles > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    margin: -1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
-  .lbs[data-scrolling="true"]:not(:has(.lbs-guide))
-    .lbs-top:not(:focus-within) {
-    transform: translateY(-100%);
+  .lbs-top > strong {
+    font-size: clamp(14px, 4.3vw, 20px);
+    color: #ffedc2;
+  }
+  .lbs-top:not(:has(.lbs-home)) .lbs-back {
+    flex-basis: 76px;
+    justify-content: start;
+    padding-inline-start: 10px;
   }
   .lbs .lbs-dock {
     padding: 3px 0 calc(4px + env(safe-area-inset-bottom));
@@ -505,9 +519,6 @@
     border-radius: 12px;
     padding: 8px;
     line-height: 1.4;
-  }
-  .lbs:has(.lbs-guide:focus-within) .lbs-top {
-    transform: none;
   }
   .lbs:has(.lbs-guide) .lbs-dock {
     display: flex;
@@ -601,11 +612,6 @@
   }
   .lbs .lbs-tabs {
     top: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lbs .lbs-top {
-    transition: none;
   }
 }
 .lbs-report .report-emblem {

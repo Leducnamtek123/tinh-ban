@@ -120,6 +120,47 @@ test("demo moderation and global AI pause survive navigation", async ({
     "Trên máy",
   );
 });
+test("knowledge library keeps personal drafts separate and actions above the dock", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/tai-khoan");
+  await choose(page, "Vai trò", "Quản trị");
+  await page.getByRole("link", { name: "Quản trị" }).click();
+  await choose(page, "Mục quản trị", "Dữ liệu");
+  await page.getByRole("link", { name: "Quản lý thư viện chung" }).click();
+  const library = page.locator(".lbs-knowledge");
+  const shared = library.getByRole("button", { name: "Thư viện chung" });
+  const personal = library.getByRole("button", { name: "Của tôi" });
+  const field = library.getByLabel("Tài liệu", { exact: true });
+  const save = library.getByRole("button", { name: "Lưu tài liệu" });
+  await expect(shared).toHaveAttribute("aria-pressed", "true");
+  await personal.click();
+  await expect(personal).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".lbs-context")).toBeVisible();
+  const dock = await page.locator(".lbs-context").boundingBox();
+  const action = await save.boundingBox();
+  expect(action!.y + action!.height).toBeLessThanOrEqual(dock!.y);
+  await field.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(field).toBeFocused();
+  await field.fill("Bản nháp cá nhân");
+  await shared.click();
+  await expect(field).toHaveValue("");
+  await field.fill("Nội dung chung");
+  await save.click();
+  await expect(library.locator("summary")).toContainText("Nội dung chung");
+  await personal.click();
+  await expect(field).toHaveValue("Bản nháp cá nhân");
+  await expect(library.locator("summary")).toHaveCount(0);
+  await shared.click();
+  await expect(shared).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(library.locator("summary")).toContainText("Nội dung chung");
+  await expect(save).toHaveCount(0);
+});
+
 test("mobile dock switches views and the print dialog starts at the left edge", async ({
   page,
 }) => {
