@@ -1,5 +1,6 @@
 "use client";
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
+import { ChevronDown } from "lucide-react";
 import { Board } from "../board";
 import { formatDate } from "@/lib/types";
 import type { Result } from "@/lib/lbs/compute";
@@ -27,6 +28,21 @@ export function Report({
   const query = useSearchParams();
   const [mono, toggle] = useState(query.get("dt") === "1");
   const content = useRef<HTMLElement>(null);
+  const [expanded, setExpanded] = useState([0]);
+  useEffect(() => {
+    function followChapter() {
+      const match = /^#chuong-(\d+)$/.exec(location.hash);
+      if (!match) return;
+      const chapter = document.getElementById(match[0].slice(1));
+      if (!chapter || !content.current?.contains(chapter)) return;
+      const index = Number(match[1]);
+      setExpanded((open) => (open.includes(index) ? open : [...open, index]));
+      chapter.scrollIntoView();
+    }
+    followChapter();
+    window.addEventListener("hashchange", followChapter);
+    return () => window.removeEventListener("hashchange", followChapter);
+  }, []);
   const { chart, profile } = result;
   const tuvi = system[0] === "tu-vi" && chart;
   const chaptersForSystem = tuvi
@@ -138,7 +154,12 @@ export function Report({
           <ol>
             {pages.map((p, i) => (
               <li key={i}>
-                <a href={"#chuong-" + i}>
+                <a
+                  href={"#chuong-" + i}
+                  onClick={() =>
+                    setExpanded((open) => (open.includes(i) ? open : [...open, i]))
+                  }
+                >
                   {p.title}
                   <span />
                   <b>{i + 3}</b>
@@ -148,9 +169,23 @@ export function Report({
           </ol>
         </nav>
         {pages.map((page, i) => (
-          <article key={i} id={"chuong-" + i}>
+          <article key={i} id={"chuong-" + i} className="report-chapter">
             <h2>
               <span>{String(i + 1).padStart(2, "0")}</span> {page.title}
+              <button
+                type="button"
+                aria-label={page.title}
+                aria-expanded={expanded.includes(i)}
+                onClick={() =>
+                  setExpanded((open) =>
+                    open.includes(i)
+                      ? open.filter((id) => id !== i)
+                      : [...open, i],
+                  )
+                }
+              >
+                <ChevronDown size={18} />
+              </button>
             </h2>
             {i === 1 &&
               (tuvi ? (

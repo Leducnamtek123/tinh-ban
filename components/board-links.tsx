@@ -7,29 +7,27 @@ export function BoardLinks({
   positions: Cell[];
 }) {
   if (index < 0) return null;
-  const edge = (n: number) => Math.min(99, Math.max(1, (n - 1.5) * 50));
-  const point = (i: number) => {
-    const [row, col] = positions[(index + i) % 12];
-    return edge(col) + "," + edge(row);
-  };
+  // Project each palace onto the inner edge of the grid, clear of its stars.
+  const edge = [2, 25, 75, 98];
+  const points = [0, 4, 8, 6].map((offset) => {
+    const [row, col] = positions[(index + offset) % 12];
+    return [edge[col - 1], edge[row - 1]];
+  });
   return (
     <svg
-      key={index}
       viewBox="0 0 100 100"
       className="board-links"
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      <polygon
-        points={[0, 4, 8].map(point).join(" ")}
-        pathLength="1"
-        className="trine-line"
-      />
+      <polygon points={points.slice(0, 3).join(" ")} className="trine-line" />
       <polyline
-        points={[0, 6].map(point).join(" ")}
-        pathLength="1"
+        points={[points[0], points[3]].join(" ")}
         className="opposite-line"
       />
+      {points.map(([x, y]) => (
+        <line key={x + "," + y} className="anchor" x1={x} x2={x} y1={y} y2={y} />
+      ))}
     </svg>
   );
 }

@@ -119,10 +119,10 @@ export function Board({
           </div>
         );
       })}
+      {!small && <BoardLinks index={picked} positions={position} />}
       <div className="board-core">
         {!small && (
           <>
-            <BoardLinks index={picked} positions={position} />
             <span className="board-han" aria-hidden="true" lang="zh-Hant">
               紫微斗數
             </span>

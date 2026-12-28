@@ -86,28 +86,9 @@ import { Personalization } from "./preferences";
 import { preferences } from "@/lib/lbs/preferences";
 import { LICH } from "@/lib/lbs/calendar/lich-ton-giao";
 import { SquarePen } from "lucide-react";
+import { chartLink, pageParent, pageTitle, pages } from "@/lib/lbs/trang";
 import "./workspace.css";
 import "./features.css";
-
-const pages = [
-  ["/lap-la-so", "Lập lá số"],
-  ["/tu-dien", "Từ điển"],
-  ["/ngay-tot", "Ngày tốt"],
-  ["/chuyen-de", "Chuyên đề"],
-  ["/ca-nhan-hoa", "Cá nhân hóa"],
-  ["/cong-dong", "Cộng đồng"],
-  ["/ho-so", "Tinh Bàn 360"],
-  ["/so-sanh", "So sánh"],
-  ["/tu-soi", "Tự soi bẩm sinh"],
-  ["/luan-giai", "Luận giải và in"],
-  ["/ca-nhan", "Hồ sơ của tôi"],
-  ["/tai-khoan", "Tài khoản"],
-  ["/kien-thuc", "Thư viện kiến thức"],
-  ["/quan-tri", "Quản trị"],
-  ["/huong-dan", "Hướng dẫn"],
-  ["/thu-vien", "Thư viện"],
-  ["/ho-so?mau=1", "Lá số mẫu"],
-];
 const navigation = pages.filter(([href]) =>
   ["/ho-so", "/tu-soi", "/so-sanh", "/kien-thuc", "/ca-nhan"].includes(href),
 );
@@ -131,6 +112,7 @@ const shortcuts = [
 ];
 const groups = ["Tất cả", ...new Set(shortcuts.map((item) => item.group))];
 let current: Result | undefined;
+let sampleId: string | undefined;
 let comparison: Result[] = [];
 let administrator = false;
 
@@ -194,17 +176,22 @@ function Workspace() {
           (line) => !hidden || !line.startsWith("Âm lịch ·"),
         )
       : [];
-  const title = pages.find(([href]) => path === href)?.[1] || "Tinh Bàn 360";
-  const target = [
-    "/ca-nhan",
-    "/ca-nhan-hoa",
-    "/quan-tri",
-    "/kien-thuc",
-  ].includes(path)
-    ? ["/tai-khoan", "Tài khoản"]
-    : path === "/luan-giai"
-      ? ["/ho-so", "Các cách xem"]
-      : ["/", "Trang chủ"];
+  const title = pageTitle(path, result ? system[1] : "Tinh Bàn 360");
+  const sample = query.has("mau");
+  const chartHref = chartLink("/ho-so", system[0], sample, hidden);
+  const reportHref = chartLink("/luan-giai", system[0], sample, hidden);
+  const comparing =
+    path === "/so-sanh" && query.has("doc") && comparison.length > 0;
+  const target = pageParent(path, chartHref, comparing);
+  function openSample() {
+    if (current && current.profile.id === sampleId) {
+      setResult(current);
+      return;
+    }
+    const profile = fromBirth(example);
+    sampleId = profile.id;
+    void load(profile, false);
+  }
   // Next fetches a fresh route payload even for query-only navigation.
   // Keep same-page changes local so offline users retain their current result.
   function navigateTo(url: string, replace = false) {
@@ -282,7 +269,7 @@ function Workspace() {
     if (savedPrefs.hidden) hide(true);
     if (section) incoming.current ??= consume();
     const entry = incoming.current;
-    if (section && query.has("mau")) void load(fromBirth(example), false);
+    if (section && query.has("mau")) openSample();
     else if (entry && "text" in entry) {
       current = undefined;
       write(entry.text);
@@ -310,7 +297,7 @@ function Workspace() {
   useEffect(() => {
     if (previousQuery.current !== query.toString()) {
       previousQuery.current = query.toString();
-      if (section && query.has("mau")) void load(fromBirth(example), false);
+      if (section && query.has("mau")) openSample();
       else if (section && query.has("moi") && result) {
         task.current++;
         setResult(undefined);
@@ -482,6 +469,7 @@ function Workspace() {
   function enter(text = "", profile?: Profile) {
     task.current++;
     current = undefined;
+    sampleId = undefined;
     setResult(undefined);
     editing(profile);
     window.scrollTo(0, 0);
@@ -544,9 +532,7 @@ function Workspace() {
             <Link href="/lap-la-so">Lập lá số mới</Link>
             <Link href="/so-sanh">So sánh</Link>
             <button onClick={exportProfile}>Tải hồ sơ .lbs</button>
-            <Link
-              href={"/luan-giai?xem=" + system[0] + (hidden ? "&an=1" : "")}
-            >
+            <Link href={reportHref}>
               Luận giải và in
             </Link>
           </div>
@@ -574,20 +560,26 @@ function Workspace() {
             {navigation.map(([href, name]) => (
               <Link
                 key={href}
-                href={href}
+                href={href === "/ho-so" && section && result ? chartHref : href}
                 aria-current={path === href ? "page" : undefined}
               >
                 {name}
               </Link>
             ))}
           </nav>
-          <Link className="lbs-back" href={target[0]} aria-label={target[1]}>
+          <Link
+            className="lbs-back"
+            href={target[0]}
+            aria-label={"Quay lại " + target[1]}
+          >
             <ChevronLeft size={16} />
             <span>{target[1]}</span>
           </Link>
-          <Link className="lbs-home" href="/" aria-label="Về trang chủ">
-            <Home size={18} />
-          </Link>
+          {target[0] !== "/" && (
+            <Link className="lbs-home" href="/" aria-label="Về trang chủ">
+              <Home size={18} />
+            </Link>
+          )}
           <strong>{title}</strong>
           <div>
             <button aria-label="Tìm" onClick={() => open("Tìm")}>
@@ -596,9 +588,15 @@ function Workspace() {
             <button aria-label="Trạng thái" onClick={() => open("Trạng thái")}>
               <Info />
             </button>
-            <Link href="/tai-khoan" aria-label="Cài đặt">
-              <Settings />
-            </Link>
+            {path === "/ca-nhan-hoa" ? (
+              <Link href="/tai-khoan" aria-label="Mở tài khoản">
+                <User />
+              </Link>
+            ) : (
+              <Link href="/ca-nhan-hoa" aria-label="Cài đặt">
+                <Settings />
+              </Link>
+            )}
           </div>
         </header>
         <div className="lbs-content">
@@ -701,7 +699,9 @@ function Workspace() {
                       <ArmillaryBanner />
                       <button
                         className="lbs-example"
-                        onClick={() => load(fromBirth(example))}
+                        onClick={() =>
+                          navigateTo(chartLink("/ho-so", system[0], true, hidden))
+                        }
                       >
                         Xem thử bằng dữ liệu mẫu <ArrowUpRight size={17} />
                       </button>
@@ -779,7 +779,7 @@ function Workspace() {
                             navigateTo(
                               value.startsWith("/")
                                 ? value
-                                : "/ho-so?xem=" + value,
+                                : chartLink("/ho-so", value, sample, hidden),
                             )
                           }
                         >
@@ -894,12 +894,7 @@ function Workspace() {
                               {
                                 name: "Luận giải",
                                 icon: ScrollText,
-                                select: () =>
-                                  router.push(
-                                    "/luan-giai?xem=" +
-                                      system[0] +
-                                      (hidden ? "&an=1" : ""),
-                                  ),
+                                select: () => router.push(reportHref),
                               },
                             ]}
                           />
@@ -923,9 +918,7 @@ function Workspace() {
                   </section>
                 </>
               )}
-              {path === "/so-sanh" &&
-              query.has("doc") &&
-              comparison.length > 0 ? (
+              {comparing ? (
                 <>
                   {controls}
                   <Compare results={comparison} hidden={hidden} />
@@ -1082,7 +1075,7 @@ function Workspace() {
             Lập lá số
           </Link>
           <Link
-            href="/ho-so"
+            href={section && result ? chartHref : "/ho-so"}
             aria-current={path === "/ho-so" ? "page" : undefined}
           >
             <BookOpen />

@@ -107,7 +107,7 @@ export function ChartReader({
     <div className="shell reader">
       <Link className="back" href={sample ? "/" : "/?sua=1#nhap-lieu"}>
         <ArrowLeft size={15} />
-        {sample ? "Lập lá số của bạn" : "Sửa thông tin sinh"}
+        {sample ? "Trang chủ" : "Sửa thông tin sinh"}
       </Link>
       <div className="reader-head">
         <div>

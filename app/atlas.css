@@ -243,12 +243,3 @@
 .board-facts dd {
   background: #faf2dfd6;
 }
-.board-scroll .trine-line {
-  stroke: #3d7664;
-  stroke-opacity: 0.85;
-  stroke-width: 1.45;
-}
-.board-scroll .opposite-line {
-  stroke: #9d4933;
-  stroke-opacity: 0.9;
-}

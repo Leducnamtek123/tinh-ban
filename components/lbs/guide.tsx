@@ -41,7 +41,7 @@ const steps = [
   [
     ".lbs-top [aria-label='Cài đặt']",
     "Cài đặt",
-    "Chọn vai trò demo hoặc xem lại hướng dẫn này.",
+    "Chọn cỡ chữ, thanh dưới và cách mở lá số.",
   ],
 ];
 const key = "tinh-ban:huong-dan-dau";

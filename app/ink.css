@@ -53,28 +53,39 @@
 }
 .board-links {
   position: absolute;
+  grid-area: 2 / 2 / 4 / 4;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: -1;
+  z-index: 1;
   pointer-events: none;
   fill: none;
 }
 .trine-line,
 .opposite-line {
   vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .trine-line {
-  stroke: #618579;
-  stroke-opacity: 0.68;
-  stroke-width: 1.25;
-  stroke-dasharray: 1;
+  stroke: #22604f;
+  stroke-opacity: 0.55;
+  stroke-width: 1.3;
 }
 .opposite-line {
-  stroke: #ae5946;
-  stroke-opacity: 0.65;
-  stroke-width: 1.25;
-  stroke-dasharray: 0.035 0.024;
+  stroke: #a3452c;
+  stroke-opacity: 0.68;
+  stroke-width: 1.15;
+  stroke-dasharray: 4 4;
+}
+.board-links .anchor {
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke: #22604f;
+  stroke-width: 5;
+}
+.board-links .anchor:last-child {
+  stroke: #a3452c;
 }
 .board-core .board-han {
   position: absolute;
@@ -148,19 +159,6 @@
   font-size: 9px;
   padding: 2px 3px;
   outline-offset: -2px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .trine-line {
-    animation: draw-trine 0.52s ease-out both;
-  }
-  @keyframes draw-trine {
-    from {
-      stroke-dashoffset: 1;
-    }
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
 }
 .sample-ai {
   display: inline-flex;

@@ -108,6 +108,17 @@ body:has(.lbs) .sky-mist {
 .lbs-top > strong {
   display: none;
 }
+@media screen and (min-width: 881px) {
+  .lbs-back:not([href="/"]) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    color: var(--gold);
+  }
+  .lbs-top:has(.lbs-back:not([href="/"])) {
+    gap: 2vw;
+  }
+}
 .lbs-dock {
   bottom: 0;
   justify-content: center;
@@ -655,6 +666,43 @@ body:has(.lbs) .sky-mist {
   padding-top: 18px;
   margin-top: 18px;
 }
+@media screen {
+  .lbs-content .lbs-report .report-chapter {
+    margin: 6px 0;
+    padding: 0;
+    border: 0;
+  }
+  .lbs-content .report-chapter > h2 {
+    position: relative;
+    border-radius: 8px;
+    padding: 10px 40px 10px 12px;
+    margin: 0;
+    font: 600 16px/1.4 var(--serif);
+  }
+  .lbs .lbs-report .report-chapter > h2 button[aria-expanded] {
+    position: absolute;
+    inset: 0;
+    justify-content: flex-end;
+    background: transparent;
+    color: inherit;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+  }
+  .report-chapter > h2 [aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+  .lbs-report .report-chapter > h2:has([aria-expanded="false"]) {
+    background: var(--accent);
+    color: var(--primary);
+  }
+  .report-chapter > h2:has([aria-expanded="false"]) span {
+    color: #855a2e;
+  }
+  .report-chapter:has(> h2 [aria-expanded="false"]) > :not(h2) {
+    display: none;
+  }
+}
 .lbs-report header {
   padding: 16px;
   background: var(--muted);
@@ -1191,7 +1239,15 @@ body:has(.lbs) .sky-mist {
   .lbs-content,
   .lbs-content:has(.lbs-entry, .lbs-result) {
     width: calc(100% - 12px);
-    padding-top: 10px;
+    padding-block: 6px;
+  }
+  .lbs .lbs-card details:where(:not(.lbs-row details, .lbs-options, .lbs-help)) {
+    margin-block: 4px;
+    padding-block: 7px;
+  }
+  .lbs .lbs-card details:where(:not(.lbs-row details)) > summary {
+    min-height: 34px;
+    align-content: center;
   }
   .lbs-entry,
   .lbs-guide + .lbs-entry {
@@ -1459,7 +1515,8 @@ body:has(.lbs) .sky-mist {
   .lbs-content > .lbs-profiles > h2,
   .lbs-report header > h1 {
     font-size: 26px;
-    min-height: 84px;
+    min-height: 68px;
+    padding-block: 10px;
     padding-right: 34%;
     text-wrap: balance;
     background-image:
@@ -1474,7 +1531,7 @@ body:has(.lbs) .sky-mist {
     background-size:
       100% 100%,
       auto 100%;
-    margin-bottom: 14px;
+    margin-bottom: 10px;
   }
   .lbs-top > strong {
     font-size: 14px;

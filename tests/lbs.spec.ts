@@ -397,6 +397,13 @@ test("palace and overall readings, standalone private report", async ({
   expect(html).toContain("Lai nhân cung Điền Trạch");
   expect(html).not.toContain("15/05/1990");
   expect(html).not.toContain(example.name);
+  const chapters = page.locator(".report-chapter");
+  const count = await chapters.count();
+  expect(count).toBeGreaterThan(1);
+  await expect(chapters.locator("p:visible").first()).toBeVisible();
+  await expect(chapters.last().locator("p").first()).toBeHidden();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".report-chapter:has(p:visible)")).toHaveCount(count);
   expect((await page.pdf({ format: "A4" })).length).toBeGreaterThan(10000);
 });
 test("exporting a single profile keeps every system and importing preserves existing profiles", async ({
