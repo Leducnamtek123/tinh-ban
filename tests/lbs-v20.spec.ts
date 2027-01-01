@@ -2,7 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { timMuc } from "../lib/lbs/dictionary/tu-dien";
 import { fromBirth } from "../lib/lbs/systems";
-import { key, readVault } from "../lib/lbs/vault";
+import { registerMember, mockAdminSession } from "./account";
+import { readVault } from "../lib/lbs/vault";
 import { parseTimeline, timelineJson, type NguoiLq } from "../lib/lbs/related";
 import { example } from "../lib/types";
 
@@ -87,6 +88,7 @@ test("period and topic export requires consent and strips identifiers", async ({
 test("demo moderation and global AI pause survive navigation", async ({
   page,
 }) => {
+  await mockAdminSession(page);
   await page.goto("/cong-dong");
   await choose(page, "Kênh cộng đồng", "Tài trợ và quảng cáo");
   await page.getByLabel("Nội dung", { exact: true }).fill("Hội sách mùa xuân");
@@ -97,7 +99,6 @@ test("demo moderation and global AI pause survive navigation", async ({
   await page.getByText("Tạo chiến dịch").click();
   await expect(page.getByText(/Chờ duyệt/)).toBeVisible();
   await page.goto("/tai-khoan");
-  await choose(page, "Vai trò", "Quản trị");
   await page.getByRole("link", { name: "Quản trị" }).click();
   await page.getByText("Dừng tất cả AI").click();
   await choose(page, "Mục quản trị", "Cộng đồng");
@@ -123,9 +124,9 @@ test("demo moderation and global AI pause survive navigation", async ({
 test("knowledge library keeps personal drafts separate and actions above the dock", async ({
   page,
 }) => {
+  await mockAdminSession(page);
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto("/tai-khoan");
-  await choose(page, "Vai trò", "Quản trị");
   await page.getByRole("link", { name: "Quản trị" }).click();
   await choose(page, "Mục quản trị", "Dữ liệu");
   await page.getByRole("link", { name: "Quản lý thư viện chung" }).click();
@@ -156,6 +157,8 @@ test("knowledge library keeps personal drafts separate and actions above the doc
   await expect(library.locator("summary")).toHaveCount(0);
   await shared.click();
   await expect(shared).toHaveAttribute("aria-pressed", "true");
+  await page.unroute("**/api/tai-khoan/session");
+  await registerMember(page);
   await page.reload();
   await expect(library.locator("summary")).toContainText("Nội dung chung");
   await expect(save).toHaveCount(0);
@@ -216,6 +219,7 @@ test("a saved edit preserves the profile, favorite and note, a damaged row is is
       JSON.stringify({ ...original, profiles: [null, profile, profile] }),
     ),
   ).toEqual({ saved: original, skipped: 2 });
+  const { vaultKey: key } = await registerMember(page);
   await page.goto("/ca-nhan");
   await page.evaluate(
     ({ key, original }) => localStorage.setItem(key, JSON.stringify(original)),

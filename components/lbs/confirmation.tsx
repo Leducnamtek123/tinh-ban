@@ -6,9 +6,11 @@ import {
   saveConsent,
   type Permission,
 } from "@/lib/lbs/vault";
+import { useAccount } from "../account/google-login";
 import { AlertDialog, type Confirmation } from "../ui/alert-dialog";
 
 export function useConfirmation() {
+  const { user } = useAccount();
   const [request, setRequest] = useState<Confirmation>();
   const pending = useRef<((accepted: boolean) => void) | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
@@ -49,14 +51,15 @@ export function useConfirmation() {
   async function allowed(flag: Permission) {
     if (!active.current) return false;
     try {
-      if (consentFlags()[flag]) return true;
-      const remember = flag === "analyze_photo_with_ai";
+      if (user && consentFlags(user.subject)[flag]) return true;
+      const photo = flag === "analyze_photo_with_ai";
       const accepted = await ask(
-        remember
+        photo
           ? {
               title: "Gửi ảnh cho AI?",
-              description:
-                "AI sẽ nhận ảnh đã chọn. Lần sau, ứng dụng sẽ gửi ảnh khi bạn bấm Đọc ảnh bằng AI. Bạn có thể thu hồi quyền trong Hồ sơ của tôi.",
+              description: user
+                ? "AI sẽ nhận ảnh đã chọn. Lần sau, ứng dụng sẽ gửi ảnh khi bạn bấm Đọc ảnh bằng AI. Bạn có thể thu hồi quyền trong Hồ sơ của tôi."
+                : "AI sẽ nhận ảnh đã chọn để phân tích lần này.",
               action: "Đồng ý gửi ảnh",
             }
           : {
@@ -68,7 +71,7 @@ export function useConfirmation() {
             },
       );
       if (!accepted || !active.current) return false;
-      if (remember) saveConsent(flag, true);
+      if (photo && user) saveConsent(user.subject, flag, true);
       return true;
     } catch {
       await ask({

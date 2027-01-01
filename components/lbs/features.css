@@ -23,18 +23,11 @@
   margin: auto;
 }
 .feature-links {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(12px, 3vw, 40px);
-  padding: 14px 0;
+  display: none;
   color: #f1d7a6;
   font-weight: 500;
   font-size: 14px;
-}
-.feature-links a:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  padding-block: 12px;
 }
 .calendar-layout,
 .advice-grid,

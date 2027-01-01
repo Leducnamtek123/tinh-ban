@@ -9,6 +9,7 @@ import "@/components/lbs/shared.css";
 import { MusicProvider } from "@/components/music/player";
 import { SkyMotionProvider } from "@/components/sky/motion";
 import { SkyBackdrop } from "@/components/sky/backdrop";
+import { AccountProvider } from "@/components/account/google-login";
 import { Header } from "@/components/header";
 export const metadata: Metadata = {
   title: { default: "Tinh Bàn · Lập lá số Tử Vi", template: "%s · Tinh Bàn" },
@@ -20,18 +21,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="vi">
       <body>
         <MusicProvider>
-          <SkyMotionProvider>
-            <SkyBackdrop />
-            <a className="skip" href="#noi-dung">
-              Đến nội dung chính
-            </a>
-            <Header />
-            <main id="noi-dung">{children}</main>
-            <footer className="site-foot">
-              <span>Tinh Bàn</span>
-              <small>Tử Vi Đẩu Số · Lịch Việt Nam, UTC+7</small>
-            </footer>
-          </SkyMotionProvider>
+          <AccountProvider>
+            <SkyMotionProvider>
+              <SkyBackdrop />
+              <a className="skip" href="#noi-dung">
+                Đến nội dung chính
+              </a>
+              <Header />
+              <main id="noi-dung">{children}</main>
+              <footer className="site-foot">
+                <span>Tinh Bàn</span>
+                <small>Tử Vi Đẩu Số · Lịch Việt Nam, UTC+7</small>
+              </footer>
+            </SkyMotionProvider>
+          </AccountProvider>
         </MusicProvider>
       </body>
     </html>

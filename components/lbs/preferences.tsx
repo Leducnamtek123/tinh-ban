@@ -1,4 +1,5 @@
 "use client";
+import { useAccount } from "../account/google-login";
 import { useState } from "react";
 import {
   preferences,
@@ -33,7 +34,8 @@ export function Personalization({
 }: {
   apply: (value: Preferences) => void;
 }) {
-  const [data, set] = useState(preferences);
+  const { user } = useAccount();
+  const [data, set] = useState(() => preferences(user?.subject));
   const [error, report] = useState("");
   const [saved, done] = useState(false);
   function update(value: Partial<Preferences>) {
@@ -50,7 +52,10 @@ export function Personalization({
           event.preventDefault();
           try {
             const value = preferenceSchema.parse(data);
-            localStorage.setItem(preferenceKey, JSON.stringify(value));
+            localStorage.setItem(
+              preferenceKey(user?.subject),
+              JSON.stringify(value),
+            );
             apply(value);
             report("");
             done(true);
@@ -60,7 +65,7 @@ export function Personalization({
         }}
       >
         <label>
-          Tên hiển thị trong phiên demo
+          Tên hiển thị trong cộng đồng
           <Input
             value={data.display}
             maxLength={60}

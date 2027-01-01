@@ -1,4 +1,5 @@
 "use client";
+import { useAccount } from "../account/google-login";
 import { useConfirmation } from "./confirmation";
 import { DockContext, MobileDock } from "./mobile-dock";
 import { Input } from "../ui/input";
@@ -51,8 +52,10 @@ import {
 } from "@/lib/lbs/systems";
 import { plain } from "@/lib/lbs/nhap-sinh";
 import {
-  key,
-  knowledgeKey,
+  key as legacyVaultKey,
+  knowledgeKey as legacyKnowledgeKey,
+  accountKey,
+  sharedKey,
   download,
   vaultSchema,
   readVault,
@@ -90,7 +93,14 @@ import { chartLink, pageParent, pageTitle, pages } from "@/lib/lbs/trang";
 import "./workspace.css";
 import "./features.css";
 const navigation = pages.filter(([href]) =>
-  ["/ho-so", "/tu-soi", "/so-sanh", "/kien-thuc", "/ca-nhan"].includes(href),
+  [
+    "/lap-la-so",
+    "/ho-so",
+    "/tu-soi",
+    "/so-sanh",
+    "/kien-thuc",
+    "/ca-nhan",
+  ].includes(href),
 );
 const shortcuts = [
   ...pages.map(([href, name]) => ({ href, name, group: "Trang" })),
@@ -114,11 +124,26 @@ const groups = ["Tất cả", ...new Set(shortcuts.map((item) => item.group))];
 let current: Result | undefined;
 let sampleId: string | undefined;
 let comparison: Result[] = [];
-let administrator = false;
+let owner: string | undefined;
+const privatePages = new Set([
+  "/ca-nhan",
+  "/ca-nhan-hoa",
+  "/so-sanh",
+  "/kien-thuc",
+  "/cong-dong",
+  "/quan-tri",
+]);
 
 function Workspace() {
   const { allowed, dialog, ask } = useConfirmation();
   const device = useDeviceLock();
+  const { user, showLogin, logout } = useAccount();
+  const admin = user?.admin === true;
+  const key = user ? accountKey(legacyVaultKey, user.subject) : null;
+  const knowledgeKey = user
+    ? accountKey(legacyKnowledgeKey, user.subject)
+    : null;
+  const [legacy, setLegacy] = useState(false);
   const path = usePathname();
   const router = useRouter();
   const query = useSearchParams();
@@ -133,7 +158,7 @@ function Workspace() {
   const [storageError, setStorageError] = useState("");
   const [ready, start] = useState(false);
   const [hidden, hide] = useState(query.has("an"));
-  const [prefs, apply] = useState(preferences);
+  const [prefs, apply] = useState(() => preferences(user?.subject));
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const [collapsed, collapse] = useState(false);
   useEffect(() => {
@@ -147,7 +172,6 @@ function Workspace() {
     window.addEventListener("scroll", scroll, { passive: true });
     return () => window.removeEventListener("scroll", scroll);
   }, []);
-  const [admin, role] = useState(false);
   const [popup, open] = useState("");
   const [category, chooseCategory] = useState(groups[0]);
   const [search, filter] = useState("");
@@ -159,6 +183,7 @@ function Workspace() {
     vault: null,
     docs: null,
   });
+  const sharedSnapshot = useRef<string | null>(null);
   const previousQuery = useRef(query.toString());
   const section = path === "/ho-so" || path === "/luan-giai";
   const system =
@@ -182,6 +207,7 @@ function Workspace() {
   const reportHref = chartLink("/luan-giai", system[0], sample, hidden);
   const comparing =
     path === "/so-sanh" && query.has("doc") && comparison.length > 0;
+  const needsLogin = !user && privatePages.has(path);
   const target = pageParent(path, chartHref, comparing);
   function openSample() {
     if (current && current.profile.id === sampleId) {
@@ -240,9 +266,16 @@ function Workspace() {
     status();
     window.addEventListener("online", status);
     window.addEventListener("offline", status);
+    if (owner && owner !== user?.subject) {
+      consume();
+      current = undefined;
+      comparison = [];
+      sampleId = undefined;
+    }
+    owner = user?.subject;
     let latest: Profile | undefined;
     try {
-      const raw = localStorage.getItem(key);
+      const raw = key ? localStorage.getItem(key) : null;
       const { saved, skipped } = readVault(raw);
       setSkipped(skipped);
       loaded.current.vault = raw;
@@ -254,9 +287,22 @@ function Workspace() {
       );
     }
     try {
-      const source = localStorage.getItem(knowledgeKey);
-      setDocs(documents.parse(JSON.parse(source || "[]")));
+      const source = knowledgeKey ? localStorage.getItem(knowledgeKey) : null;
+      const shared = user ? localStorage.getItem(sharedKey) : null;
+      const personalDocs = documents.parse(JSON.parse(source ?? "[]"));
+      const sharedDocs = documents.parse(JSON.parse(shared ?? "[]"));
+      setDocs([
+        ...personalDocs.filter((d) => !d.shared),
+        ...sharedDocs.filter((d) => d.shared),
+      ]);
       loaded.current.docs = source;
+      sharedSnapshot.current = shared;
+      if (user && path === "/ca-nhan") {
+        setLegacy(
+          (!loaded.current.vault && !!localStorage.getItem(legacyVaultKey)) ||
+            (!source && !!localStorage.getItem(legacyKnowledgeKey)),
+        );
+      }
     } catch {
       setStorageError((previous) =>
         [previous, "Không đọc được thư viện kiến thức trên máy."]
@@ -264,36 +310,38 @@ function Workspace() {
           .join(" "),
       );
     }
-    const savedPrefs = preferences();
+    const savedPrefs = preferences(user?.subject);
     apply(savedPrefs);
     if (savedPrefs.hidden) hide(true);
-    if (section) incoming.current ??= consume();
-    const entry = incoming.current;
-    if (section && query.has("mau")) openSample();
-    else if (entry && "text" in entry) {
-      current = undefined;
-      write(entry.text);
-    } else if (entry && "edit" in entry) {
-      current = undefined;
-      editing(entry.edit);
-    } else if (entry && "birth" in entry) {
-      current = undefined;
-      void load(fromBirth(entry.birth));
-    } else if (current && !query.has("moi")) setResult(current);
-    else if (
-      latest &&
-      (section || ["/tu-dien", "/ngay-tot", "/chuyen-de"].includes(path)) &&
-      !query.has("moi")
-    )
-      void load(latest, false);
-    role(administrator);
-    start(true);
+    // Signing in refreshes the vault without replacing an open form with the last saved chart.
+    if (!ready) {
+      if (section) incoming.current ??= consume();
+      const entry = incoming.current;
+      if (section && query.has("mau")) openSample();
+      else if (entry && "text" in entry) {
+        current = undefined;
+        write(entry.text);
+      } else if (entry && "edit" in entry) {
+        current = undefined;
+        editing(entry.edit);
+      } else if (entry && "birth" in entry) {
+        current = undefined;
+        void load(fromBirth(entry.birth));
+      } else if (current && !query.has("moi")) setResult(current);
+      else if (
+        latest &&
+        (section || ["/tu-dien", "/ngay-tot", "/chuyen-de"].includes(path)) &&
+        !query.has("moi")
+      )
+        void load(latest, false);
+      start(true);
+    }
     return () => {
       task.current++;
       window.removeEventListener("online", status);
       window.removeEventListener("offline", status);
     };
-  }, []);
+  }, [key]);
   useEffect(() => {
     if (previousQuery.current !== query.toString()) {
       previousQuery.current = query.toString();
@@ -315,6 +363,7 @@ function Workspace() {
   // An asynchronous import must not overwrite edits made while reading the file.
   const vaultSnapshot = loaded.current.vault;
   function update(next: Vault, repair = false) {
+    if (!key) return false;
     if (skipped && !repair && next !== empty) {
       report("Hãy xử lý các hồ sơ lỗi trước khi lưu.");
       window.scrollTo(0, 0);
@@ -392,6 +441,10 @@ function Workspace() {
     );
   }
   async function save(profile: Profile) {
+    if (!user) {
+      showLogin();
+      return false;
+    }
     if (!(await allowed("store_profiles"))) return false;
     const old = vault.profiles.find((v) => v.id === profile.id);
     const saved = {
@@ -417,21 +470,71 @@ function Workspace() {
   }
   async function compare(profiles: Profile[]) {
     try {
-      comparison = await Promise.all(profiles.map(calculate));
+      const request = ++task.current;
+      const results = await Promise.all(profiles.map(calculate));
+      if (request !== task.current) return;
+      comparison = results;
       navigateTo("/so-sanh?doc=1");
     } catch {
       report("Chưa tính được đủ các hồ sơ đã chọn.");
     }
   }
-  function changeDocs(next: Documents) {
+  async function importLegacy() {
+    if (
+      !user ||
+      !(await ask({
+        title: "Nhập dữ liệu demo?",
+        description:
+          "Chỉ sao chép vào kho trống trên trình duyệt này. Tài liệu được nhập ở trạng thái tắt.",
+        action: "Nhập dữ liệu",
+      }))
+    )
+      return;
     try {
-      if (localStorage.getItem(knowledgeKey) !== loaded.current.docs) {
+      const rawVault =
+        loaded.current.vault === null && localStorage.getItem(legacyVaultKey);
+      const rawDocs =
+        loaded.current.docs === null &&
+        localStorage.getItem(legacyKnowledgeKey);
+      const previous = rawVault
+        ? vaultSchema.parse(JSON.parse(rawVault))
+        : null;
+      const items = rawDocs ? documents.parse(JSON.parse(rawDocs)) : [];
+      if (previous?.profiles.length && !(await allowed("store_profiles")))
+        return;
+      if (previous?.innate_traits && !(await allowed("store_innate_traits")))
+        return;
+      if (previous && !update(previous)) return;
+      if (
+        items.length &&
+        !changeDocs([
+          ...docs,
+          ...items.map((item) => ({ ...item, shared: false, active: false })),
+        ])
+      )
+        return;
+      setLegacy(false);
+      notify("Đã nhập dữ liệu demo trên máy.");
+    } catch {
+      report("Chưa đọc được dữ liệu demo. Hãy kiểm tra kho cũ.");
+    }
+  }
+  function changeDocs(next: Documents) {
+    const shared = path === "/kien-thuc" && query.get("chung") === "1";
+    if (!knowledgeKey || (shared && !admin)) return false;
+    const storageKey = shared ? sharedKey : knowledgeKey;
+    const snapshot = shared ? sharedSnapshot.current : loaded.current.docs;
+    try {
+      if (localStorage.getItem(storageKey) !== snapshot) {
         report("Thư viện đã thay đổi. Tải lại trước khi ghi.");
         return false;
       }
-      const text = JSON.stringify(documents.parse(next));
-      localStorage.setItem(knowledgeKey, text);
-      loaded.current.docs = text;
+      const text = JSON.stringify(
+        documents.parse(next.filter((d) => d.shared === shared)),
+      );
+      localStorage.setItem(storageKey, text);
+      if (shared) sharedSnapshot.current = text;
+      else loaded.current.docs = text;
       setDocs(next);
       if (admin)
         try {
@@ -481,7 +584,7 @@ function Workspace() {
       router.push("/ho-so?moi=1");
     } else navigateTo("/ho-so?moi=1", true);
   }
-  const profiles = (
+  const profiles = user && (
     <Profiles
       vault={vault}
       choosing={path === "/so-sanh"}
@@ -510,6 +613,7 @@ function Workspace() {
   );
   const menu = shortcuts.filter(
     (item) =>
+      (admin || item.href !== "/quan-tri") &&
       (category === groups[0] || category === item.group) &&
       plain(item.name).includes(plain(search)),
   );
@@ -533,9 +637,7 @@ function Workspace() {
             <Link href="/lap-la-so">Lập lá số mới</Link>
             <Link href="/so-sanh">So sánh</Link>
             <button onClick={exportProfile}>Tải hồ sơ .lbs</button>
-            <Link href={reportHref}>
-              Luận giải và in
-            </Link>
+            <Link href={reportHref}>Luận giải và in</Link>
           </div>
         </details>
       )}
@@ -552,7 +654,7 @@ function Workspace() {
       >
         {dialog}
         <header className="lbs-top">
-          <Link className="lbs-brand" href="/">
+          <Link className="lbs-brand" href="/" aria-label="Tinh Bàn, trang chủ">
             <ArmillaryMark size={29} />
             Tinh Bàn
           </Link>
@@ -566,6 +668,15 @@ function Workspace() {
                 {name}
               </Link>
             ))}
+            <button
+              className="lbs-desktop-assistant"
+              onClick={() => open("Trợ lý")}
+            >
+              <MessageCircle size={16} /> Trợ lý
+            </button>
+            <button className="lbs-desktop-menu" onClick={() => open("Menu")}>
+              <Menu size={16} /> Menu
+            </button>
           </nav>
           <Link
             className="lbs-back"
@@ -589,13 +700,34 @@ function Workspace() {
               <Info />
             </button>
             {path === "/ca-nhan-hoa" ? (
-              <button aria-label="Mở menu" onClick={() => open("Menu")}>
+              <button
+                className="lbs-settings-menu"
+                aria-label="Mở menu"
+                onClick={() => open("Menu")}
+              >
                 <Menu />
               </button>
             ) : (
               <Link href="/ca-nhan-hoa" aria-label="Cài đặt">
                 <Settings />
               </Link>
+            )}
+            {user ? (
+              <Link
+                className="lbs-account-link"
+                href="/tai-khoan"
+                aria-current={path === "/tai-khoan" ? "page" : undefined}
+              >
+                <User /> Tài khoản
+              </Link>
+            ) : (
+              <button
+                className="lbs-account-link"
+                aria-label="Đăng nhập"
+                onClick={showLogin}
+              >
+                <User /> Đăng nhập
+              </button>
             )}
           </div>
         </header>
@@ -640,7 +772,23 @@ function Workspace() {
           {storageError && <p role="alert">{storageError}</p>}
           {error && <p role="alert">{error}</p>}
           {message && <p role="status">{message}</p>}
-          {ready && (
+          {ready && needsLogin && (
+            <section className="lbs-card lbs-access">
+              <h1>{title}</h1>
+              <h2>Đăng nhập để tiếp tục</h2>
+              <p>
+                Dùng tài khoản Tinh Bàn để mở mục này. Bạn vẫn có thể lập và xem
+                lá số với tư cách khách.
+              </p>
+              <div className="lbs-row">
+                <button className="primary" onClick={showLogin}>
+                  Đăng nhập
+                </button>
+                <Link href="/ho-so">Xem lá số</Link>
+              </div>
+            </section>
+          )}
+          {ready && !needsLogin && (
             <>
               <SelectionHelp result={result} slug={system[0]} />
               {path === "/cong-dong" && <Community />}
@@ -725,9 +873,6 @@ function Workspace() {
                     />
                   </div>
                   <nav className="feature-links">
-                    <Link href="/lap-la-so">Lập lá số</Link>
-                    <button onClick={() => open("Trợ lý")}>Hỏi trợ lý</button>
-                    <Link href="/tu-soi">Tự soi</Link>
                     <Link href="/tu-dien">Từ điển</Link>
                     <Link href="/ngay-tot">Ngày tốt</Link>
                     <Link href="/cong-dong">Cộng đồng</Link>
@@ -937,7 +1082,21 @@ function Workspace() {
               ) : (
                 (path === "/so-sanh" || path === "/ca-nhan") && profiles
               )}
-              {path === "/ca-nhan" && <ConsentSettings />}
+              {path === "/ca-nhan" && user && (
+                <>
+                  {legacy && (
+                    <section className="lbs-card">
+                      <h2>Dữ liệu demo trên máy</h2>
+                      <p>
+                        Chỉ nhập nếu hồ sơ và tài liệu demo trên trình duyệt này
+                        là của bạn.
+                      </p>
+                      <button onClick={importLegacy}>Nhập dữ liệu demo</button>
+                    </section>
+                  )}
+                  <ConsentSettings subject={user.subject} />
+                </>
+              )}
               {path === "/tu-soi" && (
                 <>
                   <MobileDock
@@ -964,6 +1123,7 @@ function Workspace() {
                       )
                     }
                     save={async (features) => {
+                      if (!user) return showLogin();
                       if (await allowed("store_innate_traits"))
                         update({
                           ...vault,
@@ -1008,21 +1168,26 @@ function Workspace() {
                   <h1>Tài khoản</h1>
                   <div className="lbs-split">
                     <div className="account-session">
-                      <label>
-                        Vai trò trong phiên demo
-                        <FormSelect
-                          aria-label="Vai trò"
-                          value={admin ? "admin" : "user"}
-                          onValueChange={(value) => {
-                            administrator = value === "admin";
-                            role(administrator);
-                          }}
-                        >
-                          <SelectItem value="user">Thành viên</SelectItem>
-                          <SelectItem value="admin">Quản trị</SelectItem>
-                        </FormSelect>
-                      </label>
-                      <LockSettings />
+                      {user ? (
+                        <>
+                          <div>
+                            <h2>{user.name}</h2>
+                            <p>{user.email}</p>
+                          </div>
+                          <LockSettings />
+                        </>
+                      ) : (
+                        <div>
+                          <h2>Bạn đang dùng chế độ khách</h2>
+                          <p>
+                            Đăng nhập để lưu hồ sơ và tài liệu riêng trên trình
+                            duyệt này.
+                          </p>
+                          <button className="primary" onClick={showLogin}>
+                            Đăng nhập
+                          </button>
+                        </div>
+                      )}
                     </div>
                     <nav className="lbs-list" aria-label="Mục tài khoản">
                       <Link href="/ca-nhan-hoa">
@@ -1059,19 +1224,23 @@ function Workspace() {
                       </Link>
                     </nav>
                   </div>
-                  <button
-                    className="account-exit"
-                    onClick={() => {
-                      current = undefined;
-                      comparison = [];
-                      administrator = false;
-                      if (device.enabled) device.lock();
-                      router.push("/");
-                    }}
-                  >
-                    <LogOut size={16} />
-                    Thoát phiên demo
-                  </button>
+                  {user && (
+                    <button
+                      className="account-exit"
+                      onClick={async () => {
+                        try {
+                          await logout();
+                          if (device.enabled) device.lock();
+                          router.replace("/");
+                        } catch {
+                          report("Chưa đăng xuất được. Hãy thử lại.");
+                        }
+                      }}
+                    >
+                      <LogOut size={16} />
+                      Đăng xuất
+                    </button>
+                  )}
                 </section>
               )}
               {path === "/quan-tri" && (
@@ -1084,7 +1253,7 @@ function Workspace() {
                     />
                   ) : (
                     <Link href="/tai-khoan">
-                      Chọn vai trò quản trị trong tài khoản demo
+                      Tài khoản này chưa có quyền quản trị. Về tài khoản
                     </Link>
                   )}
                 </section>
@@ -1122,10 +1291,16 @@ function Workspace() {
           </button>
           <Link
             href="/tai-khoan"
+            onClick={(e) => {
+              if (!user) {
+                e.preventDefault();
+                showLogin();
+              }
+            }}
             aria-current={path === "/tai-khoan" ? "page" : undefined}
           >
             <User />
-            Tài khoản
+            {user ? "Tài khoản" : "Đăng nhập"}
           </Link>
         </nav>
         <Dialog
@@ -1235,10 +1410,18 @@ class PageBoundary extends Component<{ children: ReactNode }> {
 }
 export default function Screen() {
   const path = usePathname();
+  const { user, resetKey } = useAccount();
+  if (user === undefined) return <p role="status">Đang mở Tinh Bàn…</p>;
   return (
     <Suspense fallback={<p>Đang mở Tinh Bàn…</p>}>
       <DeviceGate>
-        <PageBoundary key={path}>
+        <PageBoundary
+          key={JSON.stringify([
+            path,
+            resetKey,
+            privatePages.has(path) && user?.subject,
+          ])}
+        >
           <Workspace />
         </PageBoundary>
       </DeviceGate>

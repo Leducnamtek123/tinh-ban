@@ -44,7 +44,8 @@ export function Traits({
   initial: Fields;
   save: (v: Fields) => void;
 }) {
-  const [data, set] = useState(initial);
+  const [changes, set] = useState<Fields>({});
+  const data = { ...initial, ...changes };
   const [images, store] = useState<Fields>({});
   const [active, open] = useState("");
   const [paths, draw] = useState<Fields>({});

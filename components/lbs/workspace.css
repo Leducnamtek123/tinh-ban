@@ -35,7 +35,7 @@ body:has(.lbs) .sky-mist {
   flex-direction: column;
 }
 html:has(.lbs) {
-  scroll-padding-block: 72px calc(64px + env(safe-area-inset-bottom));
+  scroll-padding-block: 72px 16px;
 }
 .lbs-content {
   width: min(960px, 94%);
@@ -60,7 +60,7 @@ html:has(.lbs) {
   top: 0;
   height: var(--bar);
   padding-inline: clamp(16px, 3vw, 64px);
-  gap: clamp(16px, 2.4vw, 44px);
+  gap: clamp(14px, 1.8vw, 36px);
   border-bottom: 1px solid #dfc38c4d;
 }
 .lbs-brand,
@@ -81,9 +81,20 @@ html:has(.lbs) {
   color: var(--gold);
 }
 .lbs-top nav {
-  gap: clamp(12px, 1.8vw, 34px);
+  gap: clamp(12px, 1.5vw, 30px);
+  white-space: nowrap;
 }
-.lbs-top nav a {
+.lbs-top nav button {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  gap: 6px;
+}
+.lbs-top nav button:hover {
+  color: var(--gold);
+}
+.lbs-top nav a,
+.lbs-top nav button {
   padding: 9px 0;
   border-bottom: 2px solid transparent;
 }
@@ -111,7 +122,46 @@ html:has(.lbs) {
 .lbs-top > strong {
   display: none;
 }
+.lbs-top > div .lbs-account-link {
+  border: 1px solid var(--gold);
+  color: #ffedc2;
+  width: auto;
+  height: 36px;
+  border-radius: 22px;
+  padding-inline: 14px;
+  gap: 7px;
+  margin-inline-start: 10px;
+  white-space: nowrap;
+}
+.lbs-access {
+  max-width: 680px;
+}
+.lbs-access .lbs-row a {
+  color: var(--primary);
+  margin-inline-start: 10px;
+  text-decoration: underline;
+}
 @media screen and (min-width: 881px) {
+  .lbs .lbs-dock,
+  .lbs-top > div .lbs-settings-menu {
+    display: none;
+  }
+  .lbs-top:has(a.lbs-account-link) .lbs-back[href="/tai-khoan"] {
+    display: none;
+  }
+  .lbs-top:has(a.lbs-account-link) .lbs-back[href="/tai-khoan"] ~ div {
+    margin-inline-start: auto;
+  }
+  .lbs-account-link[aria-current] {
+    background: #dfc38c17;
+  }
+  .lbs-highlight {
+    border-radius: 6px;
+    outline-offset: 4px;
+  }
+  .lbs-brand {
+    white-space: nowrap;
+  }
   .lbs-back:not([href="/"]) {
     display: inline-flex;
     align-items: center;
@@ -216,10 +266,10 @@ html:has(.lbs) {
   align-items: center;
   grid-template-columns: minmax(0, 1fr) minmax(480px, 49%);
   gap: 4%;
-  min-height: calc(100svh - var(--bar) - 116px);
+  min-height: calc(100svh - var(--bar) - clamp(18px, 3vh, 42px) - 32px);
 }
 .lbs-guide + .lbs-entry {
-  min-height: calc(100svh - var(--bar) - 158px);
+  min-height: calc(100svh - var(--bar) - clamp(18px, 3vh, 42px) - 78px);
 }
 .lbs-intro {
   display: flex;
@@ -774,7 +824,7 @@ html:has(.lbs) {
   padding: 22px;
   position: sticky;
   top: calc(var(--bar) + 16px);
-  max-height: calc(100dvh - var(--bar) - 90px);
+  max-height: calc(100dvh - var(--bar) - 32px);
   overflow: auto;
   display: flex;
   flex-direction: column;
@@ -782,7 +832,7 @@ html:has(.lbs) {
 }
 @media screen and (min-width: 1021px) {
   .lbs-overview:has(.lbs-tools details[open]) {
-    min-height: min(440px, calc(100dvh - var(--bar) - 90px));
+    min-height: min(440px, calc(100dvh - var(--bar) - 32px));
   }
 }
 .lbs-overview > * {
@@ -1350,6 +1400,23 @@ html:has(.lbs) {
     padding-bottom: 10px;
   }
 }
+@media screen and (min-width: 881px) and (max-width: 960px) {
+  .lbs-top:has(.lbs-back:not([href="/"])) nav a[href="/tu-soi"] {
+    display: none;
+  }
+}
+@media screen and (min-width: 881px) and (max-width: 1360px) {
+  .lbs-top nav a:is([href="/ca-nhan"], [href="/kien-thuc"]) {
+    display: none;
+  }
+  .lbs-top {
+    gap: 14px;
+    padding-inline: 16px;
+  }
+  .lbs-top nav {
+    gap: 14px;
+  }
+}
 @media screen and (max-width: 1020px) {
   .lbs-top {
     padding-inline: 14px;
@@ -1415,7 +1482,11 @@ html:has(.lbs) {
     min-height: var(--bar);
     height: auto;
   }
+  html:has(.lbs) {
+    scroll-padding-block: 62px calc(64px + env(safe-area-inset-bottom));
+  }
   .lbs-top .lbs-brand,
+  .lbs-top > div .lbs-account-link,
   .lbs-top nav {
     display: none;
   }
@@ -1454,7 +1525,9 @@ html:has(.lbs) {
     width: calc(100% - 12px);
     padding-block: 6px;
   }
-  .lbs .lbs-card details:where(:not(.lbs-row details, .lbs-options, .lbs-help)) {
+  .lbs
+    .lbs-card
+    details:where(:not(.lbs-row details, .lbs-options, .lbs-help)) {
     margin-block: 4px;
     padding-block: 7px;
   }

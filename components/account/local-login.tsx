@@ -1,5 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import type { Identity } from "./google-login";
 import { z } from "zod";
 import { Eye, EyeOff } from "lucide-react";
 import { Label } from "../ui/label";
@@ -47,7 +48,7 @@ export function LocalLogin({
 }: {
   register: boolean;
   setRegister: (value: boolean) => void;
-  signedIn: (u: { name: string; email: string }) => void;
+  signedIn: (u: Identity) => void;
 }) {
   const [show, setShow] = useState(false),
     [invalid, setInvalid] = useState<Record<string, string>>({}),

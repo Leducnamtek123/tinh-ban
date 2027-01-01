@@ -4,32 +4,32 @@ import { total } from "@/lib/lbs/systems";
 
 const steps = [
   [
-    ".lbs-dock a:nth-child(1)",
+    ".lbs-brand, .lbs-dock a:nth-child(1)",
     "Trang chủ",
     "Quay lại hành trình 3D và chọn Nhập nhanh để lập hồ sơ.",
   ],
   [
-    ".lbs-dock a:nth-child(3)",
+    '.lbs-top nav a[href^="/ho-so"], .lbs-dock a:nth-child(3)',
     "Lá số",
     "Nhập thông tin sinh, kiểm tra hai ngày âm dương rồi chọn cách xem.",
   ],
   [
-    ".lbs-dock button:nth-child(4)",
+    ".lbs-desktop-assistant, .lbs-dock button:nth-child(4)",
     "Trợ lý",
     "Hỏi về cung sao hoặc dán một câu có thông tin sinh.",
   ],
   [
-    ".lbs-dock button:nth-child(5)",
+    ".lbs-desktop-menu, .lbs-dock button:nth-child(5)",
     "Menu",
     "Mở danh sách " + total + " cách xem, Tự soi và So sánh.",
   ],
   [
-    ".lbs-dock a:nth-child(6)",
+    ".lbs-account-link, .lbs-dock a:nth-child(6)",
     "Tài khoản",
     "Mở kho trên máy, ghi chú và quản lý tài liệu tham khảo.",
   ],
   [
-    ".lbs-top button:first-child",
+    ".lbs-top [aria-label='Tìm']",
     "Tìm",
     "Gõ từ khóa để tìm trang và phương pháp.",
   ],
@@ -57,9 +57,10 @@ export function Guide({ replay = false }: { replay?: boolean }) {
   const step = steps[index];
   useEffect(() => {
     if (!step) return;
-    const target = document.querySelector(step[0]);
-    target?.classList.add("lbs-highlight");
-    return () => target?.classList.remove("lbs-highlight");
+    const targets = document.querySelectorAll(step[0]);
+    targets.forEach((target) => target.classList.add("lbs-highlight"));
+    return () =>
+      targets.forEach((target) => target.classList.remove("lbs-highlight"));
   }, [step]);
   if (!step) return null;
   function finish() {

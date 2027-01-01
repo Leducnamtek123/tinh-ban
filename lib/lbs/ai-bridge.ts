@@ -58,6 +58,7 @@ export async function answer(
   slug = "tu-vi",
   boundaries: string[] = [],
   specialist?: string,
+  subject?: string,
 ) {
   const query = plain(question);
   if (
@@ -97,7 +98,7 @@ export async function answer(
     ngan: "Tóm tắt trong hai câu.",
     vua: "Trả lời vừa đủ.",
     "chi-tiet": "Giải thích chi tiết từng căn cứ.",
-  }[preferences().length];
+  }[preferences(subject).length];
   const redact = (text: string) =>
     privateText(
       privateText(text, result.profile.birth.name),

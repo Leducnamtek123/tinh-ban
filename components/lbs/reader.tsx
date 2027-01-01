@@ -1,4 +1,5 @@
 "use client";
+import { useAccount } from "../account/google-login";
 import { FormSelect } from "../ui/form-select";
 import { SelectItem } from "../ui/select";
 import { useState, useEffect } from "react";
@@ -122,9 +123,10 @@ export function TuVi({
   const [selected, pick] = useState("Mệnh");
   const house = chart.houses.find((h) => h.title === selected)!;
   const [general, readGeneral] = useState(false);
-  const [book, showBook] = useState(() => preferences().first === "menh-thu");
+  const { user } = useAccount();
+  const [book, showBook] = useState(() => preferences(user?.subject).first === "menh-thu");
   const [tab, select] = useState(() =>
-    preferences().first === "dai-van" ? 3 : 0,
+    preferences(user?.subject).first === "dai-van" ? 3 : 0,
   );
   const [topic, choose] = useState(0);
   const [annualTopic, chooseAnnual] = useState(0);

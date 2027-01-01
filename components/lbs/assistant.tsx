@@ -1,4 +1,5 @@
 "use client";
+import { useAccount } from "../account/google-login";
 import { Button } from "../ui/button";
 import { gopY, loiVaiTro } from "@/lib/lbs/staff";
 import { aiDangDung } from "@/lib/lbs/management";
@@ -23,6 +24,7 @@ export function Assistant({
   slug: string;
   enter: (v: string) => void;
 }) {
+  const { user } = useAccount();
   const expanded = useExpandedField();
   const [draft, write] = useState("");
   const [response, reply] = useState("");
@@ -87,7 +89,19 @@ export function Assistant({
                 edit("");
                 report("");
                 sent(false);
-                reply(await answer(draft, result, docs, rows, model, slug));
+                reply(
+                  await answer(
+                    draft,
+                    result,
+                    docs,
+                    rows,
+                    model,
+                    slug,
+                    [],
+                    undefined,
+                    user?.subject,
+                  ),
+                );
               } finally {
                 wait(false);
               }

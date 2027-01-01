@@ -10,11 +10,15 @@ export const preferenceSchema = z.object({
   display: z.string().trim().max(60).default(""),
 });
 export type Preferences = z.infer<typeof preferenceSchema>;
-export const preferenceKey = "tinh-ban:preferences:v1";
-export function preferences(): Preferences {
+export function preferenceKey(subject?: string) {
+  const key = "tinh-ban:preferences:v1";
+  return subject ? key + ":" + encodeURIComponent(subject) : key;
+}
+export function preferences(subject?: string): Preferences {
+  if (!subject) return preferenceSchema.parse({});
   try {
     return preferenceSchema.parse(
-      JSON.parse(localStorage.getItem(preferenceKey) || "{}"),
+      JSON.parse(localStorage.getItem(preferenceKey(subject)) || "{}"),
     );
   } catch {
     return preferenceSchema.parse({});

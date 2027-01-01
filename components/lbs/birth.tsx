@@ -1,4 +1,5 @@
 "use client";
+import { useAccount } from "../account/google-login";
 import { FormSelect } from "../ui/form-select";
 import { SelectItem } from "../ui/select";
 import { Button } from "../ui/button";
@@ -46,6 +47,7 @@ export function Birth360({
   initial?: string;
   onRead: (result: Result) => void;
 }) {
+  const { user } = useAccount();
   const expanded = useExpandedField();
   const b = previous?.birth;
   const [name, setName] = useState(b?.name || "");
@@ -63,7 +65,7 @@ export function Birth360({
     String(b?.viewYear || new Date().getFullYear()),
   );
   const [settings, configure] = useState<Profile["calc_options"]>(
-    () => previous?.calc_options ?? preferences().calc,
+    () => previous?.calc_options ?? preferences(user?.subject).calc,
   );
   const [copy, duplicate] = useState(false);
   const original = copy ? undefined : previous;

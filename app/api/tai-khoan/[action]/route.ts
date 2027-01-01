@@ -69,6 +69,10 @@ async function account(req: NextRequest, { params }: Ctx) {
       }),
     });
     const { session, challenge, ...visible } = await result.json();
+    if (visible.user?.subject) {
+      const admins = process.env.TINHBAN_ADMIN_SUBJECTS?.split(",") ?? [];
+      visible.user.admin = admins.some((id) => id.trim() === visible.user.subject);
+    }
     const response = reply(visible, result.status);
     const opts = {
       httpOnly: true,

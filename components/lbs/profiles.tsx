@@ -23,16 +23,16 @@ import { topicText } from "@/lib/lbs/tuvi";
 import { Lines, TopicChooser } from "./reader";
 import { QuickInput } from "./bay-cach-nhap";
 
-export function ConsentSettings() {
+export function ConsentSettings({ subject }: { subject: string }) {
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [error, report] = useState("");
   useEffect(() => {
     try {
-      setFlags(consentFlags());
+      setFlags(consentFlags(subject));
     } catch {
       report("Chưa đọc được quyền đã lưu.");
     }
-  }, []);
+  }, [subject]);
   return (
     <section className="lbs-card lbs-consent">
       <h2>Quyền trên máy này</h2>
@@ -44,7 +44,7 @@ export function ConsentSettings() {
               checked={!!flags[flag]}
               onCheckedChange={(checked) => {
                 try {
-                  setFlags(saveConsent(flag, checked === true));
+                  setFlags(saveConsent(subject, flag, checked === true));
                   report("");
                 } catch {
                   report("Chưa lưu được thay đổi.");

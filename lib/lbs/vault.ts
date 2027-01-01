@@ -38,6 +38,10 @@ export function readVault(raw: string | null) {
 }
 export const key = "tinh-ban:lbs-vault:v1";
 export const knowledgeKey = "tinh-ban:kien-thuc:v1";
+export const sharedKey = "tinh-ban:kien-thuc-chung:v1";
+export function accountKey(base: string, subject: string) {
+  return base + ":" + encodeURIComponent(subject);
+}
 export const documents = z
   .array(
     z.object({
@@ -98,17 +102,21 @@ export const permissions = {
 };
 export type Permission = keyof typeof permissions;
 const settingsKey = "tinh-ban:lbs-settings:v1";
-function settings() {
+function settings(subject: string) {
   return z
     .looseObject({ consent: z.record(z.string(), z.boolean()).optional() })
-    .parse(JSON.parse(localStorage.getItem(settingsKey) || "{}"));
+    .parse(
+      JSON.parse(
+        localStorage.getItem(accountKey(settingsKey, subject)) || "{}",
+      ),
+    );
 }
-export function consentFlags() {
-  return settings().consent || {};
+export function consentFlags(subject: string) {
+  return settings(subject).consent || {};
 }
-export function saveConsent(flag: Permission, value: boolean) {
-  const data = settings();
+export function saveConsent(subject: string, flag: Permission, value: boolean) {
+  const data = settings(subject);
   data.consent = { ...data.consent, [flag]: value };
-  localStorage.setItem(settingsKey, JSON.stringify(data));
+  localStorage.setItem(accountKey(settingsKey, subject), JSON.stringify(data));
   return data.consent;
 }

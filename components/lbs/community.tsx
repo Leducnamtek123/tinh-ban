@@ -1,4 +1,5 @@
 "use client";
+import { useAccount } from "../account/google-login";
 import { useState } from "react";
 import { z } from "zod";
 import {
@@ -38,6 +39,7 @@ function read(): Posts {
   return posts.parse(JSON.parse(localStorage.getItem(storageKey) ?? "[]"));
 }
 export function Community({ review = false }: { review?: boolean }) {
+  const { user } = useAccount();
   const { ask, dialog } = useConfirmation();
   const [items, update] = useState(() => {
     try {
@@ -80,7 +82,7 @@ export function Community({ review = false }: { review?: boolean }) {
     if (!check.duoc) return report(check.lyDo[0]);
     const author = anonymous
       ? "Ẩn danh"
-      : preferences().display || "Thành viên";
+      : preferences(user?.subject).display || "Thành viên";
     const identity = kiemBai(author, true);
     if (!identity.duoc)
       return report(

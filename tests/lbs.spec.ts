@@ -1,5 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { test, expect, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { registerMember } from "./account";
 import { example } from "../lib/types";
 import { isBirth } from "../lib/birth-guard";
 import { extractBirth } from "../lib/lbs/nhap-sinh";
@@ -149,6 +151,7 @@ test("local WASM matches the server and lunar variants differ for the same civil
   expect(results[1].lunar).not.toEqual(results[2].lunar);
 });
 test("saving, opening and comparing demo profiles", async ({ page }) => {
+  await registerMember(page);
   await page.goto("/ho-so");
   await page.getByText("Xem thử bằng dữ liệu mẫu").click();
   await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
@@ -192,6 +195,7 @@ test("cached 360 entry opens offline and runs the browser engine", async ({
 test("knowledge references and profile name never become AI instructions", async ({
   page,
 }) => {
+  await registerMember(page);
   await page.goto("/kien-thuc");
   await page
     .getByLabel("Tài liệu", { exact: true })
@@ -250,6 +254,7 @@ test("year controls, private export, printed book and excluded houses", async ({
   );
 });
 test("self observation stores text choices only", async ({ page }) => {
+  await registerMember(page);
   await page.goto("/tu-soi");
   await page.evaluate(() => {
     Object.assign(window, {
@@ -293,6 +298,7 @@ test("a platform passkey gates saved profiles until device verification", async 
 }) => {
   const origin = new URL(baseURL!);
   origin.hostname = "localhost";
+  await registerMember(page, origin.origin);
   const session = await page.context().newCDPSession(page);
   await session.send("WebAuthn.enable");
   await session.send("WebAuthn.addVirtualAuthenticator", {
@@ -403,12 +409,15 @@ test("palace and overall readings, standalone private report", async ({
   await expect(chapters.locator("p:visible").first()).toBeVisible();
   await expect(chapters.last().locator("p").first()).toBeHidden();
   await page.emulateMedia({ media: "print" });
-  await expect(page.locator(".report-chapter:has(p:visible)")).toHaveCount(count);
+  await expect(page.locator(".report-chapter:has(p:visible)")).toHaveCount(
+    count,
+  );
   expect((await page.pdf({ format: "A4" })).length).toBeGreaterThan(10000);
 });
 test("exporting a single profile keeps every system and importing preserves existing profiles", async ({
   page,
 }) => {
+  await registerMember(page);
   await page.goto("/ho-so");
   await page.getByText("Xem thử bằng dữ liệu mẫu").click();
   await page.locator(".lbs-tools summary").click();
@@ -476,6 +485,7 @@ test("360 assistant reads the local chart with the installed backend or the offl
 test("handwriting keeps derived text editable and never saves stroke coordinates", async ({
   page,
 }) => {
+  const { vaultKey } = await registerMember(page);
   await page.goto("/tu-soi");
   await choose(page, "Phần tự soi", "Nét chữ");
   await page.locator(".lbs-photo").last().click();
@@ -492,8 +502,9 @@ test("handwriting keeps derived text editable and never saves stroke coordinates
   await choose(page, "Chữ ký · Cỡ", "Nhỏ");
   await page.getByText("Lưu lựa chọn bằng chữ").click();
   await allowOnce(page);
-  const value = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("tinh-ban:lbs-vault:v1")!),
+  const value = await page.evaluate(
+    (storageKey) => JSON.parse(localStorage.getItem(storageKey)!),
+    vaultKey,
   );
   expect(value.innate_traits.features).toEqual({
     "Chữ ký · Dòng": "Đi lên",
@@ -529,9 +540,11 @@ test("partial input and manual mode preserve data and desktop actions stay visib
 test("an unreadable knowledge library does not block the local chart", async ({
   page,
 }) => {
+  const { docsKey } = await registerMember(page);
   await page.goto("/ho-so");
-  await page.evaluate(() =>
-    localStorage.setItem("tinh-ban:kien-thuc:v1", "invalid"),
+  await page.evaluate(
+    (storageKey) => localStorage.setItem(storageKey, "invalid"),
+    docsKey,
   );
   await page.reload();
   await page.locator(".lbs-example").click();
@@ -583,6 +596,7 @@ test("360 uses field errors and validates the selected calendar and time mode", 
 test("consent and destructive actions can be cancelled without changing the vault", async ({
   page,
 }) => {
+  const { vaultKey } = await registerMember(page);
   await page.goto("/ho-so");
   await page.getByText("Xem thử bằng dữ liệu mẫu").click();
   const save = page.getByRole("button", { name: "Lưu hồ sơ" });
@@ -593,7 +607,10 @@ test("consent and destructive actions can be cancelled without changing the vaul
   await expect(dialog).toHaveCount(0);
   await expect(save).toBeFocused();
   expect(
-    await page.evaluate(() => localStorage.getItem("tinh-ban:lbs-vault:v1")),
+    await page.evaluate(
+      (storageKey) => localStorage.getItem(storageKey),
+      vaultKey,
+    ),
   ).toBeNull();
   await save.click();
   await allowOnce(page);
@@ -613,6 +630,7 @@ test("consent and destructive actions can be cancelled without changing the vaul
 test("library rejects malformed links inline and confirms deletion", async ({
   page,
 }) => {
+  await registerMember(page);
   await page.goto("/kien-thuc");
   const field = page.getByLabel("Tài liệu", { exact: true });
   await field.fill("https://");
@@ -628,6 +646,111 @@ test("library rejects malformed links inline and confirms deletion", async ({
     .click();
   await expect(page.locator(".lbs-knowledge summary")).toHaveCount(0);
 });
+test("guest routes and the desktop toolbar respect the active session", async ({
+  page,
+}) => {
+  for (const route of [
+    "ca-nhan",
+    "so-sanh",
+    "kien-thuc",
+    "cong-dong",
+    "quan-tri",
+    "ca-nhan-hoa",
+  ]) {
+    await page.goto("/" + route);
+    await expect(page.locator(".lbs-access")).toBeVisible();
+    await expect(
+      page.locator(
+        ".lbs-profiles, .lbs-knowledge, .admin-tools, .lbs-preferences",
+      ),
+    ).toHaveCount(0);
+  }
+  for (const width of [881, 1024, 1231, 1280, 1878]) {
+    await page.setViewportSize({ width, height: 840 });
+    await expect(page.locator(".lbs-dock")).toBeHidden();
+    await expect(page.locator(".lbs-account-link")).toBeInViewport({
+      ratio: 1,
+    });
+  }
+  await page.goto("/ho-so?mau=1");
+  await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
+  const login = page.locator(".local-login");
+  await login.locator(".account-mode").click();
+  const email = randomUUID() + "@example.test";
+  const password = randomUUID();
+  await login.locator("#account-email").fill(email);
+  await login.locator("#account-password").fill(password);
+  await login
+    .getByRole("button", { name: "Tạo tài khoản", exact: true })
+    .click();
+  await expect(page.locator("a.lbs-account-link")).toBeVisible();
+  await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
+  await allowOnce(page);
+  await expect(page.getByText("Đã cập nhật kho trên máy.")).toBeVisible();
+  await page.goto("/quan-tri");
+  await expect(page.getByText(/chưa có quyền quản trị/)).toBeVisible();
+  await page.goto("/tai-khoan");
+  await expect(page.getByLabel("Vai trò", { exact: true })).toHaveCount(0);
+  const other = await page.context().newPage();
+  await other.goto("/ca-nhan");
+  await expect(other.locator(".lbs-person")).toHaveCount(1);
+  await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
+  await expect(other.locator(".lbs-access")).toBeVisible();
+  await other.close();
+  await page.waitForURL("/");
+  await registerMember(page);
+  await page.goto("/ca-nhan");
+  await expect(page.locator(".lbs-empty")).toBeVisible();
+  await expect(page.locator(".lbs-person")).toHaveCount(0);
+  await page.goto("/tai-khoan");
+  await page.locator(".account-exit").click();
+  await page.waitForURL("/");
+  await page.goto("/ca-nhan");
+  await page.locator(".lbs-access button").click();
+  await login.locator("#account-email").fill(email);
+  await login.locator("#account-password").fill(password);
+  await login.getByRole("button", { name: "Đăng nhập bằng email" }).click();
+  await expect(page.locator(".lbs-person")).toHaveCount(1);
+});
+
+test("sign-in keeps the guest's unsaved choices and birth form", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/tu-soi");
+  await choose(page, "Mặt thẳng", "Tròn");
+  const save = page.getByText("Lưu lựa chọn bằng chữ");
+  await save.click();
+  const login = page.locator(".local-login");
+  const email = randomUUID() + "@example.test";
+  const password = randomUUID();
+  await login.locator(".account-mode").click();
+  await login.locator("#account-email").fill(email);
+  await login.locator("#account-password").fill(password);
+  await login
+    .getByRole("button", { name: "Tạo tài khoản", exact: true })
+    .click();
+  await expect(page.locator("a.lbs-account-link")).toBeVisible();
+  const face = page.getByRole("combobox", { name: "Mặt thẳng", exact: true });
+  await expect(face).toHaveText("Tròn");
+  await save.click();
+  await allowOnce(page);
+  await page.reload();
+  await expect(face).toHaveText("Tròn");
+  await page.goto("/tai-khoan");
+  await page.locator(".account-exit").click();
+  await page.waitForURL("/");
+  await page.goto("/ho-so");
+  const name = page.getByLabel("Họ và tên", { exact: true });
+  await name.fill("Bản nháp");
+  await page.locator("button.lbs-account-link").click();
+  await login.locator("#account-email").fill(email);
+  await login.locator("#account-password").fill(password);
+  await login.getByRole("button", { name: "Đăng nhập bằng email" }).click();
+  await expect(page.locator("a.lbs-account-link")).toBeVisible();
+  await expect(name).toHaveValue("Bản nháp");
+});
+
 test("email sign-in marks each invalid field with a local message", async ({
   page,
 }) => {
