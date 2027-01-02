@@ -94,7 +94,7 @@ export function pillars(result: Result, longitude: number) {
     stems[(2 * stem + 2 + month) % 10] + " " + branches[(month + 2) % 12],
     dayName,
   ];
-  if (result.chart) pairs.push(result.chart.hourName);
+  if (result.chart) pairs.push(result.dates.hourName);
   const counts = phases.map(() => 0);
   const gods = [
     "Tỷ Kiên",
@@ -143,7 +143,7 @@ export function reading(result: Result, id: string) {
       return [
         "Âm lịch · " + formatDate(lunar) + (lunar.leap ? " nhuận" : ""),
         "Năm " + yearName + " · Tháng " + monthName + " · Ngày " + dayName,
-        ...(result.chart ? ["Giờ " + result.chart.hourName] : []),
+        ...(result.chart ? ["Giờ " + result.dates.hourName] : []),
         sky(result).term,
       ];
     case "bat-tu":

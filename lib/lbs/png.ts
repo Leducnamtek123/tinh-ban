@@ -1,12 +1,15 @@
 import { majorStar } from "./stars";
-import { formatDate, type Chart } from "../types";
+import { formatDate } from "../types";
+import type { Result } from "./compute";
+import { hourLabel, lunarLabel } from "./chart-rules";
 import { position } from "../../components/board";
 
 export function downloadBoard(
-  chart: Chart,
+  result: Result,
   hidden: boolean,
   notes: string[][],
 ) {
+  const chart = result.chart!;
   const canvas = document.createElement("canvas");
   canvas.width = 1600;
   canvas.height = 2000;
@@ -63,12 +66,11 @@ export function downloadBoard(
     ? []
     : [
         chart.name,
-        formatDate(chart.solar) + " · " + chart.hourName,
-        formatDate(chart.lunar) +
-          (chart.lunar.leap ? " nhuận" : "") +
-          " âm lịch",
+        formatDate(result.dates.solar) + " · " + hourLabel(result.profile),
+        "An sao " + lunarLabel(chart) + " âm · " + chart.hourName,
       ];
   details.push(
+    "Đổi ngày lúc " + result.profile.calc_options.tuvi_day_start,
     chart.polarity + " · " + chart.cuc,
     "Mệnh tại " + chart.destinyBranch + " · Thân cư " + chart.bodyHouse,
     "Năm xem " + chart.viewYear,

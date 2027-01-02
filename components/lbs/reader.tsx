@@ -5,7 +5,11 @@ import { SelectItem } from "../ui/select";
 import { useState, useEffect } from "react";
 import { elements, dignity } from "@/lib/lbs/stars";
 import { Board } from "../board";
-import { Options } from "./birth";
+import { Options, ZiPeriod } from "./birth";
+import { ChartComparison } from "./chart-comparison";
+import { calculationNote, chartPatterns } from "@/lib/lbs/chart-rules";
+import { reading } from "@/lib/lbs/readings";
+import { majorStar } from "@/lib/lbs/stars";
 import { Book } from "./book";
 import { downloadBoard } from "@/lib/lbs/png";
 import {
@@ -112,19 +116,25 @@ export function Lines({ lines }: { lines: string[] }) {
 export function TuVi({
   result,
   update,
+  openCopy,
   hidden,
 }: {
   result: Result;
   update: (p: Profile) => void;
+  openCopy: (copy: Result) => void;
   hidden: boolean;
 }) {
   const chart = result.chart!;
   const profile = result.profile;
   const [selected, pick] = useState("Mệnh");
+  const [month, chooseMonth] = useState(0);
+  const [comparing, compare] = useState(false);
   const house = chart.houses.find((h) => h.title === selected)!;
   const [general, readGeneral] = useState(false);
   const { user } = useAccount();
-  const [book, showBook] = useState(() => preferences(user?.subject).first === "menh-thu");
+  const [book, showBook] = useState(
+    () => preferences(user?.subject).first === "menh-thu",
+  );
   const [tab, select] = useState(() =>
     preferences(user?.subject).first === "dai-van" ? 3 : 0,
   );
@@ -134,6 +144,9 @@ export function TuVi({
   const [group, byGroup] = useState(true);
   const { lord, bodyLord } = chartLords(chart);
   const info = detailsFor(result);
+  const monthIndex = info!.them.cung.findIndex((c) => c.thang === month);
+  const monthly = chart.houses[monthIndex];
+  const patterns = chartPatterns(chart);
   const [moving, toggle] = useState(false);
   const [simple, simplify] = useState(false);
   const [wide, expand] = useState(false);
@@ -263,6 +276,21 @@ export function TuVi({
         >
           <ChevronRight size={16} />
         </button>
+        {tab === 0 && (
+          <FormSelect
+            className="view-month"
+            aria-label="Tháng xem âm lịch"
+            value={month}
+            onValueChange={(v) => chooseMonth(Number(v))}
+          >
+            <SelectItem value="0">Cả năm</SelectItem>
+            {branches.map((_, i) => (
+              <SelectItem key={i} value={String(i + 1)}>
+                Tháng {i + 1}
+              </SelectItem>
+            ))}
+          </FormSelect>
+        )}
         <details>
           <summary aria-label="Tùy chọn lá số">
             <Ellipsis />
@@ -280,7 +308,7 @@ export function TuVi({
             </button>
             <button
               onClick={() =>
-                downloadBoard(chart, hidden, annotations(result, moving, foot))
+                downloadBoard(result, hidden, annotations(result, moving, foot))
               }
             >
               Tải ảnh PNG
@@ -307,8 +335,34 @@ export function TuVi({
           </button>
         )}
       </div>
+      {comparing && !hidden && (
+        <ChartComparison
+          result={result}
+          close={() => compare(false)}
+          openCopy={openCopy}
+        />
+      )}
       {tab === 0 && (
         <>
+          {monthly && (
+            <div className="monthly-house">
+              <span role="status">
+                Tháng {month} âm · {monthly.title} tại {monthly.branch}
+              </span>
+              <button
+                onClick={() => {
+                  pick(monthly.title);
+                  readGeneral(false);
+                  changeTab(1);
+                }}
+              >
+                Đọc cung
+              </button>
+            </div>
+          )}
+          {profile.birth.hour === 0 && (
+            <p className="day-rule">{calculationNote(result, hidden)}</p>
+          )}
           <div className="board-scroll" data-simple={simple} data-foot={foot}>
             <Board
               chart={chart}
@@ -344,7 +398,7 @@ export function TuVi({
                     ]
               }
               annotations={annotations(result, moving, foot)}
-              selected={selected}
+              selected={monthly?.title ?? selected}
               hidden={hidden}
               onSelect={(v) => {
                 readGeneral(false);
@@ -353,6 +407,61 @@ export function TuVi({
               }}
             />
           </div>
+          {!hidden && (
+            <div className="chart-actions">
+              <button onClick={() => compare(true)}>
+                Đối chiếu giờ và quy tắc
+              </button>
+            </div>
+          )}
+          <details className="chart-basis">
+            <summary>Căn cứ lập số và Tứ Hóa</summary>
+            <p>{calculationNote(result, hidden)}</p>
+            <p>
+              Lịch{" "}
+              {profile.calc_options.lunar_meridian === "utc7"
+                ? "Việt Nam (UTC+7)"
+                : "Trung Quốc (UTC+8)"}{" "}
+              · {schools[profile.calc_options.tuvi_school]}. Giờ sinh theo
+              UTC+7. Năm Tử Vi theo năm âm lịch.
+            </p>
+            <p>
+              Chủ Mệnh {lord} và Chủ Thân {bodyLord} tra theo chi năm{" "}
+              {chart.yearName.split(" ")[1]}. Độ sáng tra theo sao và địa chi
+              trên bảng Nam phái.
+            </p>
+            <p>
+              Đẩu Quân tính từ Thái Tuế tại {branches[info!.them.lnChi]}, đếm
+              ngược tới tháng sinh rồi đếm thuận tới giờ sinh. Tháng Giêng ở{" "}
+              {branches[info!.them.thangMotChi]}.
+            </p>
+            <h3>Tứ Hóa theo can năm sinh</h3>
+            <ReadingLines
+              group="Tử Vi"
+              result={result}
+              lines={chart.houses.flatMap((h) =>
+                h.transformations.map((t) => h.title + " · " + t),
+              )}
+            />
+          </details>
+          <details>
+            <summary>Cách cục và bộ sao · {patterns.length}</summary>
+            {patterns.length ? (
+              <ReadingLines group="Tử Vi" result={result} lines={patterns} />
+            ) : (
+              <p>Chưa gặp bộ sao nào trong danh mục đang xét.</p>
+            )}
+          </details>
+          {!hidden && (
+            <details>
+              <summary>Đối chiếu Tứ Trụ</summary>
+              <p>
+                Tứ Trụ dùng ngày sinh gốc và đổi năm tại Lập Xuân. Mốc đổi ngày
+                ở trên chỉ áp dụng cho Tử Vi.
+              </p>
+              <Lines lines={reading(result, "bat-tu")} />
+            </details>
+          )}
           {term && (
             <TermDialog
               result={result}
@@ -425,7 +534,31 @@ export function TuVi({
                   ...house.transformations,
                 ].join(" · ")}
               </p>
-              <Lines lines={palaceReading(chart, house)} />
+              <ReadingLines
+                group="Tử Vi"
+                result={result}
+                lines={palaceReading(chart, house)}
+              />
+              {!excluded.includes(house.title) && (
+                <details>
+                  <summary>Căn cứ luận cung {house.title}</summary>
+                  <p>
+                    Chính tinh tại {house.branch} ·{" "}
+                    {house.major
+                      .map((s) => majorStar(s, house.branch).label)
+                      .join(", ") || "Vô chính diệu"}
+                  </p>
+                  <p>
+                    Đọc theo {schools[profile.calc_options.tuvi_school]} · Từ
+                    điển Tinh Bàn
+                  </p>
+                  <ReadingLines
+                    group="Tử Vi"
+                    result={result}
+                    lines={schoolReading(result, house)}
+                  />
+                </details>
+              )}
             </>
           )}
           <button onClick={() => select(0)}>Về thiên bàn</button>
@@ -524,6 +657,12 @@ export function TuVi({
           Huyền học · {schools[profile.calc_options.tuvi_school]}
         </summary>
         <div className="lbs-fields">
+          {profile.mode === "branch" && profile.birth.hour === 0 && (
+            <ZiPeriod
+              value={profile.zi_period}
+              change={(zi_period) => update({ ...profile, zi_period })}
+            />
+          )}
           <Options
             settings={profile.calc_options}
             change={(calc_options) => update({ ...profile, calc_options })}

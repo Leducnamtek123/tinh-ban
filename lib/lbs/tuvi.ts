@@ -1,4 +1,5 @@
 import { detailsFor } from "./chart-details";
+import { chartPatterns, calculationNote } from "./chart-rules";
 import { majorStar } from "./stars";
 import type { Chart, House } from "../types";
 import type { Result } from "./compute";
@@ -180,6 +181,7 @@ export function chapters(result: Result) {
       ),
     },
     { title: "Tổng quan mệnh cục", lines: overview(chart) },
+    { title: "Cách cục và bộ sao", lines: chartPatterns(chart) },
     ...chart.houses
       .filter((h) => !excluded.includes(h.title))
       .map((h) => ({
@@ -267,6 +269,7 @@ export function chapters(result: Result) {
     {
       title: "Dữ liệu và phương pháp",
       lines: [
+        calculationNote(result, true),
         "Tính tại máy, giờ sinh UTC+7. Lịch âm " +
           result.profile.calc_options.lunar_meridian +
           ".",

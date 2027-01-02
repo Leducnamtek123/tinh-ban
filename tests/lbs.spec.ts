@@ -226,6 +226,103 @@ test("knowledge references and profile name never become AI instructions", async
   await expect(page.getByText("Dữ liệu đạt")).toBeVisible();
 });
 
+test("Tử Vi rollover only affects late Tý and leaves the civil date intact", async ({
+  page,
+}) => {
+  await page.goto("/ho-so");
+  await quick(page, "Nam, sinh 15/05/1990 dương lịch lúc 23:30");
+  await page.locator(".lbs-options summary").click();
+  await choose(page, "Mốc đổi ngày Tử Vi", /^23:00/);
+  const dialog = page.getByRole("dialog");
+  for (const time of ["22:59", "23:00", "23:59", "00:00", "00:59", "01:00"]) {
+    await page.getByLabel("Giờ sinh", { exact: true }).fill(time);
+    await page.getByRole("button", { name: "Lập lá số", exact: true }).click();
+    await expect(dialog).toContainText("Dương lịch 15/05/1990");
+    await expect(dialog).toContainText(
+      time.startsWith("23")
+        ? "Ngày an sao 16/05/1990 · 22/04/1990"
+        : "Ngày an sao 15/05/1990 · 21/04/1990",
+    );
+    await dialog.getByText("Chỉnh sửa").click();
+  }
+  await page.getByLabel("Giờ sinh", { exact: true }).fill("23:30");
+  await page.getByLabel("Ngày sinh", { exact: true }).fill("31/12/1999");
+  await page.getByRole("button", { name: "Lập lá số", exact: true }).click();
+  await expect(dialog).toContainText("Ngày an sao 01/01/2000");
+  await dialog.getByText("Chỉnh sửa").click();
+  await choose(page, "Loại lịch", "Âm lịch");
+  await page.getByLabel("Ngày sinh", { exact: true }).fill("01/04/2020");
+  await page.getByRole("checkbox", { name: "Tháng nhuận" }).check();
+  await page.getByRole("button", { name: "Lập lá số", exact: true }).click();
+  await expect(dialog).toContainText("02/04/2020 nhuận");
+});
+test("comparing Tý rules saves an independent variant and keeps the original private", async ({
+  page,
+}) => {
+  const { vaultKey } = await registerMember(page);
+  await page.goto("/ho-so");
+  await quick(page, "Nam, sinh 15/05/1990 dương lịch lúc 23:30");
+  await page.getByRole("button", { name: "Lập lá số", exact: true }).click();
+  await page.getByText("Xem kết quả").click();
+  await expect(page.locator(".board .chosen")).toContainText("Thiên Lương");
+  const save = page.getByRole("button", { name: "Lưu hồ sơ" });
+  await save.click();
+  await allowOnce(page);
+  await page.getByRole("button", { name: "Đối chiếu giờ và quy tắc" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Mở bản sao B")).toBeDisabled();
+  await choose(page, "Mốc đổi ngày Tử Vi", /^23:00/);
+  await dialog.getByText(/Chỉ xem khác biệt/).click();
+  await expect(dialog.locator("table")).toContainText("22/04/1990");
+  await expect(dialog.locator("table")).toContainText("Vũ Khúc");
+  await verifyWidth(page);
+  await dialog.getByText("Mở bản sao B").click();
+  await expect(page.locator(".board .chosen")).toContainText("Phá Quân");
+  await expect(page.locator(".lbs-overview")).toContainText("15/05/1990");
+  await page.getByText("Đối chiếu Tứ Trụ", { exact: true }).click();
+  await expect(page.locator(".lbs-reading details[open]")).toContainText(
+    "Bính Tý",
+  );
+  await save.click();
+  await allowOnce(page);
+  const profiles = await page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)!).profiles,
+    vaultKey,
+  );
+  expect(profiles).toHaveLength(2);
+  expect(profiles[0].id).not.toBe(profiles[1].id);
+  expect(profiles[0].birth).toEqual(profiles[1].birth);
+  expect(profiles[0].calc_options.tuvi_day_start).toBe("23:00");
+  expect(profiles[1].calc_options.tuvi_day_start).toBe("00:00");
+  await page.reload();
+  await expect(page.locator(".day-rule")).toContainText("22/04/1990");
+  await page.getByRole("button", { name: "Ẩn tên" }).click();
+  await expect(page.locator(".lbs-reading")).not.toContainText("16/05/1990");
+});
+test("lunar month tracks the chart year and preserves the selected palace on return", async ({
+  page,
+}) => {
+  await page.goto("/ho-so?mau=1");
+  await choose(page, "Tháng xem âm lịch", "Tháng 1");
+  for (const width of [320, 360, 390, 412, 1440]) {
+    await page.setViewportSize({ width, height: 760 });
+    await verifyWidth(page);
+    const tops = await page
+      .locator(".lbs-year > *")
+      .evaluateAll((items) =>
+        items.map((item) => item.getBoundingClientRect().top),
+      );
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(4);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".monthly-house")).toContainText("Mùi");
+  await page.getByRole("button", { name: "Đọc cung", exact: true }).click();
+  await expect(page.getByLabel("Cung cần đọc")).toContainText("Thiên Di");
+  await page.getByText("Về thiên bàn").click();
+  await page.getByLabel("Năm sau").click();
+  await expect(page.locator(".monthly-house")).toContainText("Thân");
+  await verifyWidth(page);
+});
 test("year controls, private export, printed book and excluded houses", async ({
   page,
 }) => {

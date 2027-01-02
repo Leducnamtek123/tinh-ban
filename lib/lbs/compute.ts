@@ -1,7 +1,7 @@
 import { completeStars } from "./chart-details";
 import { parseChart } from "../chart";
 import { formatDate, type Birth, type Chart } from "../types";
-import { profileSchema, type Profile } from "./systems";
+import { profileSchema, ziPeriod, type Profile } from "./systems";
 
 interface Engine {
   memory: WebAssembly.Memory;
@@ -36,7 +36,10 @@ function run(engine: Engine, birth: Birth, zone: number) {
 }
 export type Result = {
   profile: Profile;
-  dates: Pick<Chart, "solar" | "lunar" | "yearName" | "monthName" | "dayName">;
+  dates: Pick<
+    Chart,
+    "solar" | "lunar" | "yearName" | "monthName" | "dayName" | "hourName"
+  >;
   chart: Chart | null;
   transformations: string[][];
   difference: string;
@@ -51,8 +54,32 @@ export async function calculate(input: Profile): Promise<Result> {
   const engine = await pending;
   // For an unknown time, expose calendar fields only. Never use a substitute chart.
   const { birth } = profile;
-  const { chart, transformations } = run(engine, birth, zone);
-  const { solar, lunar, yearName, monthName, dayName } = chart;
+  const { chart: civil, transformations } = run(engine, birth, zone);
+  const { solar, lunar, yearName, monthName, dayName, hourName } = civil;
+  // Shift the converted civil date only for Tử Vi, including lunar leap-month input.
+  let chart = civil;
+  if (
+    profile.calc_options.tuvi_day_start === "23:00" &&
+    ziPeriod(profile) === "late"
+  ) {
+    const next = new Date(Date.UTC(solar.year, solar.month - 1, solar.day + 1));
+    if (next.getUTCFullYear() > 2099)
+      throw Error(
+        "Ngày an sao vượt phạm vi 2099. Hãy kiểm tra mốc đổi ngày Tử Vi.",
+      );
+    chart = run(
+      engine,
+      {
+        ...birth,
+        calendar: "solar",
+        leap: false,
+        day: next.getUTCDate(),
+        month: next.getUTCMonth() + 1,
+        year: next.getUTCFullYear(),
+      },
+      zone,
+    ).chart;
+  }
   const label = (day: Chart["lunar"]) =>
     formatDate(day) + (day.leap ? " nhuận" : "");
   let difference = "";
@@ -69,12 +96,12 @@ export async function calculate(input: Profile): Promise<Result> {
         label(vn) +
         " · Lịch Trung Quốc " +
         label(cn) +
-        ". Ngày âm dùng để an sao và lập quẻ thay đổi.";
+        ". Ngày âm của ngày sinh thay đổi theo lịch đã chọn.";
     }
   }
   return {
     profile,
-    dates: { solar, lunar, yearName, monthName, dayName },
+    dates: { solar, lunar, yearName, monthName, dayName, hourName },
     chart: profile.mode === "unknown" ? null : completeStars(chart, profile),
     transformations,
     difference,

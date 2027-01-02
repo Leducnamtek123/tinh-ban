@@ -9,6 +9,8 @@ import { FieldError } from "../ui/field-error";
 import { FormSelect } from "../ui/form-select";
 import { SelectItem } from "../ui/select";
 import { chartPages, otherPages, type Page } from "@/lib/lbs/book";
+import { calculationNote, hourLabel } from "@/lib/lbs/chart-rules";
+import { formatDate } from "@/lib/types";
 import { branches } from "@/lib/lbs/systems";
 import { exportReport } from "@/lib/lbs/export-report";
 import type { Result } from "@/lib/lbs/compute";
@@ -349,7 +351,17 @@ export function Book({
               )}
               <h2>{page.title}</h2>
               {i === 0 && result && !anonymous && (
-                <h3>{result.profile.birth.name}</h3>
+                <>
+                  <h3>{result.profile.birth.name}</h3>
+                  {!custom && (
+                    <p>
+                      {formatDate(result.dates.solar)} ·{" "}
+                      {hourLabel(result.profile)}
+                      <br />
+                      {calculationNote(result, false)}
+                    </p>
+                  )}
+                </>
               )}
               {i === 1 && result?.chart && !custom && (
                 <div className="board-scroll">

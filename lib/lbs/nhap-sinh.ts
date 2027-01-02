@@ -79,6 +79,12 @@ export function extractBirth(raw: string) {
     gender,
     calendar,
     clock,
+    ziPeriod:
+      index === 0 && /(?:giờ|canh)\s+tý\s+(?:muộn|cuối ngày)/iu.test(text)
+        ? ("late" as const)
+        : index === 0 && /(?:giờ|canh)\s+tý\s+(?:sớm|đầu ngày)/iu.test(text)
+          ? ("early" as const)
+          : ("unknown" as const),
     hour,
     place,
     unknown,

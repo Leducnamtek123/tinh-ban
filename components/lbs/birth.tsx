@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { hours, formatDate } from "@/lib/types";
 import { calculate, type Result } from "@/lib/lbs/compute";
+import { calculationNote, ziLabels, hourLabel } from "@/lib/lbs/chart-rules";
 import { preferences } from "@/lib/lbs/preferences";
 import { extractBirth } from "@/lib/lbs/nhap-sinh";
 import { QuickInput, useExpandedField } from "./bay-cach-nhap";
@@ -60,6 +61,9 @@ export function Birth360({
     b && previous?.mode !== "unknown" ? String(b.hour) : "",
   );
   const [time, setTime] = useState(previous?.time || "");
+  const [period, setPeriod] = useState<Profile["zi_period"]>(
+    previous?.zi_period ?? "unknown",
+  );
   const [place, setPlace] = useState(previous?.place || "");
   const [year, setYear] = useState(
     String(b?.viewYear || new Date().getFullYear()),
@@ -112,6 +116,7 @@ export function Birth360({
       setTime("");
     } else if (parsed.hour >= 0) {
       setHour(String(parsed.hour));
+      setPeriod(parsed.ziPeriod);
       setMode(parsed.clock ? "exact" : "branch");
       setTime(parsed.clock);
     }
@@ -153,6 +158,8 @@ export function Birth360({
                 : Number(validated.hour),
         },
         mode,
+        zi_period:
+          mode === "branch" && validated.hour === "0" ? period : "unknown",
         time: mode === "exact" ? validated.hour : "",
         place: validated.place,
         calc_options: settings,
@@ -369,6 +376,9 @@ export function Birth360({
               {message("hour")}
             </label>
           )}
+          {mode === "branch" && hour === "0" && (
+            <ZiPeriod value={period} change={setPeriod} />
+          )}
           <label>
             <span>
               <MapPin size={15} />
@@ -459,13 +469,9 @@ export function Birth360({
                 {review.dates.lunar.leap ? "nhuận" : ""}
               </p>
               <p>
-                {mode === "exact"
-                  ? time
-                  : review.chart
-                    ? hours[review.profile.birth.hour]
-                    : "Chưa biết giờ sinh"}{" "}
-                · Năm xem {year}
+                {hourLabel(review.profile)} · Năm xem {year}
               </p>
+              {review.chart && <p>{calculationNote(review, false)}</p>}
               <p>{review.difference}</p>
               <div className="lbs-row">
                 <Button variant="outline" onClick={() => check(undefined)}>
@@ -486,6 +492,30 @@ export function Birth360({
         </DialogContent>
       </Dialog>
     </section>
+  );
+}
+export function ZiPeriod({
+  value,
+  change,
+}: {
+  value: Profile["zi_period"];
+  change: (value: Profile["zi_period"]) => void;
+}) {
+  return (
+    <label className="zi-period">
+      Khoảng giờ Tý
+      <FormSelect
+        aria-label="Khoảng giờ Tý"
+        value={value}
+        onValueChange={(v) => change(v as Profile["zi_period"])}
+      >
+        {Object.entries(ziLabels).map(([id, label]) => (
+          <SelectItem key={id} value={id}>
+            {label}
+          </SelectItem>
+        ))}
+      </FormSelect>
+    </label>
   );
 }
 export function Options({
@@ -533,6 +563,22 @@ export function Options({
           <SelectItem value="trung_chau" disabled>
             Trung Châu · chưa tính
           </SelectItem>
+        </FormSelect>
+      </label>
+      <label>
+        Mốc đổi ngày Tử Vi
+        <FormSelect
+          aria-label="Mốc đổi ngày Tử Vi"
+          value={settings.tuvi_day_start}
+          onValueChange={(value) =>
+            change({
+              ...settings,
+              tuvi_day_start: value === "23:00" ? "23:00" : "00:00",
+            })
+          }
+        >
+          <SelectItem value="00:00">00:00 · Nửa đêm</SelectItem>
+          <SelectItem value="23:00">23:00 · Đầu giờ Tý</SelectItem>
         </FormSelect>
       </label>
     </>

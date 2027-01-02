@@ -8,6 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { reading, yearElement } from "@/lib/lbs/readings";
 import { chapters } from "@/lib/lbs/tuvi";
 import { schools } from "@/lib/lbs/systems";
+import { calculationNote, hourLabel } from "@/lib/lbs/chart-rules";
 import { Lines } from "./reader";
 import { Diagram } from "./diagrams";
 
@@ -109,7 +110,7 @@ export function Report({
           {!hidden && (
             <p>
               {profile.birth.name} · {formatDate(result.dates.solar)}{" "}
-              {profile.time}
+              {hourLabel(profile)}
               {profile.place && " · " + profile.place}
             </p>
           )}
@@ -120,10 +121,11 @@ export function Report({
               : "Lịch Trung Quốc"}
             {tuvi ? " · " + schools[profile.calc_options.tuvi_school] : ""}
           </p>
+          {tuvi && <p>{calculationNote(result, hidden)}</p>}
           {!hidden && (
             <div className="report-emblem">
-              <strong>{result.dates.yearName}</strong>
-              <p>{yearElement(result.dates.lunar.year)}</p>
+              <strong>{(tuvi || result.dates).yearName}</strong>
+              <p>{yearElement((tuvi || result.dates).lunar.year)}</p>
               {chart && (
                 <div className="report-pillars">
                   {reading(result, "bat-tu")
@@ -157,7 +159,9 @@ export function Report({
                 <a
                   href={"#chuong-" + i}
                   onClick={() =>
-                    setExpanded((open) => (open.includes(i) ? open : [...open, i]))
+                    setExpanded((open) =>
+                      open.includes(i) ? open : [...open, i],
+                    )
                   }
                 >
                   {p.title}

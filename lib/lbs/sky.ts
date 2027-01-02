@@ -6,7 +6,7 @@ import {
   SunPosition,
 } from "astronomy-engine";
 import type { Result } from "./compute";
-import { cities } from "./systems";
+import { cities, ziPeriod } from "./systems";
 
 const signs =
   "Bạch Dương|Kim Ngưu|Song Tử|Cự Giải|Sư Tử|Xử Nữ|Thiên Bình|Bọ Cạp|Nhân Mã|Ma Kết|Bảo Bình|Song Ngư".split(
@@ -43,10 +43,15 @@ function position(n: number) {
 export function sky({ profile, dates }: Result) {
   const { year, month, day } = dates.solar;
   const { mode, time, birth, place } = profile;
+  const zi = ziPeriod(profile);
   const [hour, minute] =
     mode === "exact"
       ? time.split(":").map(Number)
-      : [mode === "unknown" ? 12 : birth.hour * 2, 0];
+      : zi === "late"
+        ? [23, 30]
+        : zi === "early"
+          ? [0, 30]
+          : [mode === "unknown" ? 12 : birth.hour * 2, 0];
   const date = new Date(Date.UTC(year, month - 1, day, hour - 7, minute));
   const longitude = SunPosition(date).elon;
   const note =
@@ -54,7 +59,9 @@ export function sky({ profile, dates }: Result) {
       ? "Giờ Việt Nam UTC+7."
       : mode === "unknown"
         ? "Chưa biết giờ, vị trí ước tính lúc 12h UTC+7."
-        : "Ước tính tại giữa canh giờ UTC+7.";
+        : zi === "unknown"
+          ? "Chưa rõ đầu hay cuối ngày, tạm tính lúc 00:00 UTC+7."
+          : "Ước tính tại giữa khoảng giờ UTC+7.";
   const positions = planets.map(
     (body) => Ecliptic(GeoVector(body, date, true)).elon,
   );

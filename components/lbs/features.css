@@ -893,3 +893,160 @@
     border-bottom: 2px solid #987331;
   }
 }
+.lbs .lbs-year .form-select {
+  width: min(172px, 38vw);
+  flex-shrink: 1;
+  padding-inline: 6px;
+  gap: 3px;
+  justify-content: space-between;
+}
+.lbs .lbs-year .view-month {
+  width: 106px;
+  flex: 0 0 auto;
+}
+.lbs .lbs-year > button,
+.lbs .lbs-year > details {
+  flex: none;
+}
+.lbs-fields .zi-period {
+  grid-column: 1/-1;
+}
+.lbs .monthly-house,
+.lbs .chart-actions,
+.chart-comparison footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-block: 8px;
+}
+.lbs .monthly-house,
+.lbs .day-rule {
+  font-size: 14px;
+  text-align: center;
+}
+.lbs-popup.chart-comparison[data-slot] {
+  width: min(720px, 96vw);
+  max-width: none;
+  height: min(830px, 94dvh);
+  max-height: 94dvh;
+  padding: clamp(12px, 3vw, 24px);
+  display: grid;
+  gap: 12px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+.chart-comparison header {
+  padding-right: 28px;
+}
+.chart-comparison header p {
+  margin: 4px 0;
+  line-height: 1.45;
+}
+.chart-comparison footer {
+  margin: 0;
+  justify-content: flex-end;
+}
+.variant-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+.variant-body .lbs-fields {
+  margin-top: 0;
+  gap: 10px;
+}
+.variant-clock {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.variant-body table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.variant-body :is(th, td) {
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.variant-body thead {
+  color: var(--paper);
+  background: var(--primary);
+}
+.variant-body th:first-child {
+  width: 26%;
+}
+.variant-body tr[data-different="true"] {
+  background: var(--accent);
+}
+.variant-body tr[data-different="true"] td:last-child {
+  font-weight: 600;
+  color: var(--primary);
+}
+.variant-body summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+@media screen and (max-width: 600px) {
+  .lbs .lbs-year {
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+  .lbs .lbs-year .view-month {
+    width: 86px;
+  }
+  .lbs .lbs-year .form-select {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  .lbs .lbs-card .lbs-year > button,
+  .lbs .lbs-year summary {
+    padding-inline: 6px;
+    min-width: 32px;
+  }
+  .chart-comparison .lbs-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chart-comparison header p {
+    font-size: 13px;
+  }
+  .chart-comparison .lbs-fields .form-select {
+    height: 38px;
+  }
+  .variant-body :is(th, td) {
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+}
+@media screen and (max-width: 375px) {
+  .lbs .lbs-year .form-select > svg {
+    display: none;
+  }
+  .lbs .lbs-year .form-select {
+    justify-content: center;
+    width: min(132px, 40vw);
+  }
+  .lbs .lbs-year .view-month {
+    width: 66px;
+  }
+}
+@media screen and (max-width: 480px) {
+  .lbs :is(.lbs-wide, .lbs-present) .lbs-year > button[aria-label="Năm trước"],
+  .lbs :is(.lbs-wide, .lbs-present) .lbs-year > button[aria-label="Năm sau"] {
+    display: none;
+  }
+}
+@media print {
+  .lbs .chart-actions {
+    display: none;
+  }
+}

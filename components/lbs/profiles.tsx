@@ -1,5 +1,6 @@
 "use client";
 import { useConfirmation } from "./confirmation";
+import { hourLabel } from "@/lib/lbs/chart-rules";
 import { RelatedTimeline } from "./related";
 import { Checkbox } from "../ui/checkbox";
 import { FieldError } from "../ui/field-error";
@@ -182,7 +183,14 @@ export function Profiles({
               {p.favorite ? "★ " : ""}
               {hidden
                 ? "Hồ sơ " + (profiles.indexOf(p) + 1)
-                : (p.birth.name || "Ẩn danh") + " · " + formatDate(p.birth)}
+                : (p.birth.name || "Ẩn danh") +
+                  " · " +
+                  formatDate(p.birth) +
+                  " · " +
+                  hourLabel(p) +
+                  (p.birth.hour === 0 && p.mode !== "unknown"
+                    ? " · Đổi ngày " + p.calc_options.tuvi_day_start
+                    : "")}
             </label>
             <div className="lbs-row">
               <button onClick={() => load(p)}>Mở hồ sơ</button>
@@ -332,7 +340,15 @@ export function Compare({
                 : r.profile.birth.name || "Hồ sơ " + (i + 1)}
             </h3>
             {r.chart ? (
-              <Lines lines={topicText(r.chart, topic).slice(0, -1)} />
+              <>
+                {!hidden && (
+                  <p>
+                    {hourLabel(r.profile)} · Đổi ngày{" "}
+                    {r.profile.calc_options.tuvi_day_start}
+                  </p>
+                )}
+                <Lines lines={topicText(r.chart, topic).slice(0, -1)} />
+              </>
             ) : (
               <p>{r.dates.yearName} · Cần giờ sinh để luận cung.</p>
             )}

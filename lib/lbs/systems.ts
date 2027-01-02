@@ -60,6 +60,7 @@ export const cities = {
 };
 export const options = z.object({
   lunar_meridian: z.enum(["utc7", "utc8"]).default("utc7"),
+  tuvi_day_start: z.enum(["00:00", "23:00"]).default("00:00"),
   tuvi_school: z
     .enum(Object.keys(schools) as (keyof typeof schools)[])
     .default("nam_phai"),
@@ -72,6 +73,7 @@ export const profileSchema = z
     id: z.string().min(1).max(80),
     birth: z.custom<Birth>(isBirth),
     mode: z.enum(["branch", "exact", "unknown"]).default("branch"),
+    zi_period: z.enum(["early", "late", "unknown"]).default("unknown"),
     time: z
       .union([z.literal(""), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)])
       .default(""),
@@ -86,11 +88,18 @@ export const profileSchema = z
       (p.time !== "" && doubleHour(p.time) === p.birth.hour),
   );
 export type Profile = z.infer<typeof profileSchema>;
+export function ziPeriod({ birth, mode, time, zi_period }: Profile) {
+  if (mode === "unknown" || birth.hour !== 0) return;
+  if (mode === "branch") return zi_period;
+  return time.startsWith("23:") ? "late" : "early";
+}
+
 export function fromBirth(birth: Birth): Profile {
   return {
     id: crypto.randomUUID(),
     birth,
     mode: "branch",
+    zi_period: "unknown",
     time: "",
     place: "",
     calc_options: options.parse({}),

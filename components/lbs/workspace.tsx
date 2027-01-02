@@ -912,8 +912,7 @@ function Workspace() {
                           {formatDate(result.dates.solar)} ·{" "}
                           {result.profile.mode === "unknown"
                             ? "Chưa biết giờ"
-                            : result.profile.time ||
-                              result.chart?.hourName}{" "}
+                            : result.profile.time || result.dates.hourName}{" "}
                           {result.profile.place && " · " + result.profile.place}
                         </p>
                       )}
@@ -1011,6 +1010,12 @@ function Workspace() {
                           result={result}
                           hidden={hidden}
                           update={(p) => void load(p, false)}
+                          openCopy={(copy) => {
+                            show(copy);
+                            navigateTo(
+                              chartLink("/ho-so", "tu-vi", false, hidden),
+                            );
+                          }}
                         />
                       ) : (
                         <article key={system[0]}>

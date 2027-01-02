@@ -60,7 +60,7 @@ export function detailsFor(result: Result) {
     ? {
         nen,
         them: themLaSo(nen, result.profile.birth.viewYear),
-        namSinhAm: result.dates.lunar.year,
+        namSinhAm: result.chart!.lunar.year,
       }
     : null;
 }
